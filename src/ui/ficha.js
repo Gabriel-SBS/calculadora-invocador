@@ -161,7 +161,14 @@
       ['Abrir a Ficha', 'Alt+F', function () { abrirFicha(); }],
       ['Trocar de Invocador', 'Alt+P', function () { abrirFicha('ficha-perfis'); }],
       ['Carteira', 'Alt+C', function () { abrirFicha('ficha-carteira'); }],
-      ['Copiar resumo', 'Alt+R', function () { $('copiar-btn').click(); }],
+      ['Resumo p/ Mestre', 'Alt+R', function () { $('copiar-btn').click(); }],
+      ['Combate', 'Alt+B', function () { $('combate-btn').click(); }],
+      ['Enciclopédia', 'Alt+E', function () { $('enc-btn').click(); }],
+      ['Cartão PNG e VTT', '', function () { $('cartao-btn').click(); }],
+      ['Imprimir / PDF', '', function () { $('print-btn').click(); }],
+      ['Modo Sessão', '', function () { $('sessao-btn').click(); }],
+      ['Caderno e Diário', '', function () { abrirFicha('ficha-caderno'); }],
+      ['Mesa, Regras da Casa e Homebrew', '', function () { abrirFicha('ficha-mesa'); }],
       ['Rolar ataque da invocação', '', function () { $('tab-aba1').click(); $('principal-btn').click(); }],
       ['Descanso longo', '', function () { $('descanso-btn').click(); }],
       ['Exportar backup (.json)', '', function () { $('backup-export-btn').click(); }],
@@ -200,6 +207,8 @@
         else if (k === 'p') { ev.preventDefault(); abrirFicha('ficha-perfis'); }
         else if (k === 'c') { ev.preventDefault(); abrirFicha('ficha-carteira'); }
         else if (k === 'r') { ev.preventDefault(); $('copiar-btn').click(); }
+        else if (k === 'b') { ev.preventDefault(); $('combate-btn').click(); }
+        else if (k === 'e') { ev.preventDefault(); $('enc-btn').click(); }
         return;
       }
       if (ev.key === '?' && !document.querySelector('dialog[open]') && !(ev.target.closest && ev.target.closest('input, textarea, select'))) { ev.preventDefault(); abrirAtalhos(); }

@@ -1,4 +1,5 @@
   // Telas do Ninho: Invocação, Magias e Especialidade. Tudo salva sozinho no navegador.
+  var INV_API = {}; // o que as telas extras (extras.js) leem do app
   (function () {
     var est = carregarEstado();
     var root = document.documentElement;
@@ -17,6 +18,28 @@
     function pvAtual() { var p = est.inv.pv; return p == null || p === '' ? pvMax() : Math.min(pvMax(), Math.max(0, +p)); }
     function nomeInv() { return est.inv.nome.trim() || 'Invocação Principal'; }
     function avisar(msg) { $('live-result').textContent = msg; }
+
+    // Desfazer: a última ação que gastou algo volta com um toque (o aviso fica 8 s)
+    var DESFAZER = null, desfTimer = 0;
+    function guardarDesfazer(rotulo, antes) {
+      DESFAZER = { json: antes || JSON.stringify(est), rotulo: rotulo };
+      $('toast-msg').textContent = rotulo + '.';
+      // janela modal aberta deixa o resto da página inerte: o aviso vai junto para dentro dela
+      var aberta = document.querySelector('dialog[open]');
+      (aberta || document.body).appendChild($('toast'));
+      $('toast').classList.add('show');
+      clearTimeout(desfTimer);
+      desfTimer = setTimeout(function () { $('toast').classList.remove('show'); }, 8000);
+    }
+    $('toast-undo').addEventListener('click', function () {
+      $('toast').classList.remove('show');
+      if (!DESFAZER) return;
+      var r = DESFAZER.rotulo;
+      est = JSON.parse(DESFAZER.json); DESFAZER = null;
+      salvar(); desenharTudo();
+      if ($('combate-dialog').open) desenharCombate();
+      avisar('Desfeito: ' + r + '.');
+    });
 
     // Aviso embaixo do campo (o núcleo só confere o mínimo enquanto digita)
     function avisoCampo(input, msg) {
@@ -197,10 +220,11 @@
       var n = nv(), a = arq(), o = { nivel: n, tipo: est.inv.ataque, vezes: est.inv.vezes, mod: modInv(est.inv.attrAtaque), dadoArma: /^\d+d\d+$/i.test(String(est.inv.dadoArma).replace(/\s/g, '')) ? String(est.inv.dadoArma).replace(/\s/g, '').toLowerCase() : '1d8', dadoTruque: est.inv.dadoTruque };
       if (a === 'mortos' && n >= 11 && est.inv.cadaver3) o.tresAtaques = true;
       if (a === 'limos' && est.inv.ataque === 'natural') o.tipoDano = 'ácido';
-      if (a === 'dragoes' && est.inv.ataque !== 'truque') o.tipoDano = 'ou ' + ((INV_DRAGOES.filter(function (d) { return d[0] === est.dragao; })[0] || INV_DRAGOES[9])[1]).toLowerCase();
+      if (a === 'dragoes' && est.inv.ataque !== 'truque') o.tipoDano = 'ou ' + ((INV_DRAGOES.filter(function (d) { return d[0] === est.dragao; })[0] || INV_DRAGOES[9])[1]).toLowerCase() + (est.inv.ataque === 'arma' ? ' se for corpo a corpo' : '');
       var bonus = false;
       if (a === 'aberracoes') {
         o.bonusDano = danoVersatil(est.mutacoes);
+        o.semDano = semDanoMutacao(est.mutacoes);
         mutacoesAtivas(est.mutacoes).forEach(function (m) {
           if (m.t !== 'ataque') return;
           if (m.valor === 1) o.semAtaque = true;
@@ -225,6 +249,8 @@
     $('f-pv').addEventListener('input', function () { est.inv.pv = this.value === '' ? null : Number(this.value); salvar(); desenharResumo(); });
     $('pv-cheio').addEventListener('click', function () { est.inv.pv = null; salvar(); desenharInvocacao(); desenharResumo(); });
     function mexerPv(delta) {
+      if (!delta) return;
+      guardarDesfazer((delta < 0 ? 'Dano de ' + (-delta) : 'Cura de ' + delta) + ' em ' + nomeInv());
       var novo = Math.min(pvMax(), Math.max(0, pvAtual() + delta));
       est.inv.pv = novo;
       if (novo === 0 && est.inv.estado === 'ativa') {
@@ -236,8 +262,9 @@
     $('pv-dano').addEventListener('click', function () { mexerPv(-(Number($('f-dano').value) || 0)); });
     $('pv-cura').addEventListener('click', function () { mexerPv(Number($('f-dano').value) || 0); });
     $('f-cura-min').addEventListener('input', function () {
-      $('f-cura-rol').setAttribute('data-dados', Math.max(1, Math.min(60, Number(this.value) || 1)) + 'd10');
+      $('f-cura-rol').setAttribute('data-dados', Math.max(1, Math.min(60, Number(this.value) || 1)) + 'd' + regraCasa('curaDado'));
     });
+    function soproUsos(n) { return regraCasa('soproUsos') || proficiencia(n); }
     $('cura-aplicar').addEventListener('click', function () { mexerPv(Number($('f-cura-rol').value) || 0); $('f-cura-rol').value = ''; });
 
     $('pv-grid').addEventListener('input', function (ev) {
@@ -385,6 +412,7 @@
 
       var pode = n >= 3;
       $('sec-form').hidden = !pode;
+      desenharFavs();
       $('sec-sub').textContent = pode ? 'Ação + espaço de magia: ND menor que o círculo, por 1 minuto' : 'Chegam no 3º nível do Invocador';
       var sel = $('f-sec-circulo'), antes = sel.value;
       sel.innerHTML = e.map(function (t, i) {
@@ -407,10 +435,38 @@
     $('espacos').addEventListener('click', function (ev) {
       var b = ev.target.closest('.pip'); if (!b) return;
       var i = +b.getAttribute('data-circ');
+      guardarDesfazer('Espaço de ' + (i + 1) + 'º círculo ' + (b.getAttribute('data-gasto') === '1' ? 'devolvido' : 'gasto'));
       est.usados[i] += b.getAttribute('data-gasto') === '1' ? -1 : 1;
-      salvar(); desenharMagias(); desenharResumo();
+      salvar(); desenharMagias(); desenharMagiasArq(); desenharResumo();
     });
     $('f-sec-circulo').addEventListener('change', function () { desenharMagias(); });
+    var SEC_CAMPOS = [['nome', 'f-sec-nome'], ['pv', 'f-sec-pv'], ['atq', 'f-sec-atq'], ['dano', 'f-sec-dano'], ['des', 'f-sec-des']];
+    function desenharFavs() {
+      var mesa = mesaAtiva().criaturas, h = '';
+      est.favoritas.forEach(function (f, i) {
+        h += '<span class="fav-chip"><button type="button" class="btn-ghost" data-fav="' + i + '">' + esc(f.nome) + '</button><button type="button" class="btn-ghost fav-x" data-fav-tirar="' + i + '" aria-label="Tirar ' + esc(f.nome) + ' das favoritas">×</button></span>';
+      });
+      mesa.forEach(function (c, i) { h += '<button type="button" class="btn-ghost" data-fav-mesa="' + i + '" title="Criatura da mesa">' + esc(c.nome) + (c.nd ? ' · ND ' + esc(c.nd) : '') + '</button>'; });
+      $('sec-favs').innerHTML = h ? '<span class="field-hint">Favoritas' + (mesa.length ? ' e criaturas da mesa' : '') + ':</span>' + h : '';
+    }
+    $('sec-favs').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-fav-tirar')) {
+        guardarDesfazer(est.favoritas[+b.getAttribute('data-fav-tirar')].nome + ' saiu das favoritas');
+        est.favoritas.splice(+b.getAttribute('data-fav-tirar'), 1); salvar(); desenharFavs(); $('sec-fav').focus(); return;
+      }
+      var f = b.hasAttribute('data-fav') ? est.favoritas[+b.getAttribute('data-fav')] : mesaAtiva().criaturas[+b.getAttribute('data-fav-mesa')];
+      if (!f) return;
+      SEC_CAMPOS.forEach(function (c) { $(c[1]).value = f[c[0]] == null ? '' : f[c[0]]; });
+      avisar(f.nome + ' pronto para invocar. Escolha o espaço e toque em Invocar.');
+    });
+    $('sec-fav').addEventListener('click', function () {
+      var c = sanitizarCriatura({ nome: $('f-sec-nome').value, pv: $('f-sec-pv').value, atq: $('f-sec-atq').value, dano: $('f-sec-dano').value, des: $('f-sec-des').value });
+      if (!c) { $('f-sec-nome').focus(); avisoCampo($('f-sec-nome'), 'Escreva o nome da criatura para guardar.'); return; }
+      avisoCampo($('f-sec-nome'), '');
+      est.favoritas = est.favoritas.filter(function (f) { return f.nome.toLowerCase() !== c.nome.toLowerCase(); }).concat([c]).slice(-12);
+      salvar(); desenharFavs(); avisar(c.nome + ' guardado nas favoritas.');
+    });
     $('sec-invocar').addEventListener('click', function () {
       var c = +$('f-sec-circulo').value, nome = $('f-sec-nome').value.trim();
       if (!(livres(c) > 0)) { avisar('Não há espaço livre desse círculo.'); return; }
@@ -419,14 +475,16 @@
       var dano = $('f-sec-dano').value.trim();
       if (dano && !danoValido(dano)) { $('f-sec-dano').focus(); avisoCampo($('f-sec-dano'), 'Escreva o dano como 1d6+2.'); return; }
       avisoCampo($('f-sec-dano'), '');
+      guardarDesfazer(nome + ' invocado com um espaço de ' + c + 'º círculo');
       est.usados[c - 1]++;
       var ini = rolarDado(20) + (Number($('f-sec-des').value) || 0);
-      est.secundarias.push({ nome: nome, nd: ndMaximo(c), pv: $('f-sec-pv').value, rodadas: 10, atq: $('f-sec-atq').value, dano: dano, ini: ini });
+      est.secundarias.push({ nome: nome, nd: ndMaximo(c), pv: $('f-sec-pv').value, rodadas: regraCasa('secRodadas'), atq: $('f-sec-atq').value, dano: dano, ini: ini });
       ['f-sec-nome', 'f-sec-pv', 'f-sec-atq', 'f-sec-dano', 'f-sec-des'].forEach(function (id) { $(id).value = ''; });
       avisar(nome + ' aparece no fim da rodada, a até 18 metros. Iniciativa ' + ini + '.');
       salvar(); desenharMagias(); desenharResumo();
     });
     $('sec-rodada').addEventListener('click', function () {
+      guardarDesfazer('Rodada passada');
       est.secundarias.forEach(function (s) { s.rodadas--; });
       est.reacoes = { interp: false, sinc: false }; desenharMesa();
       var foram = est.secundarias.filter(function (s) { return s.rodadas <= 0; }).map(function (s) { return s.nome; });
@@ -443,11 +501,46 @@
       var at = ev.target.closest('[data-sec-atacar]');
       if (at) { var s = est.secundarias[+at.getAttribute('data-sec-atacar')]; rolarCriatura(at, s.nome, s.atq, s.dano); return; }
       var b = ev.target.closest('[data-sec-tirar]'); if (!b) return;
+      guardarDesfazer(est.secundarias[+b.getAttribute('data-sec-tirar')].nome + ' dispensado');
       est.secundarias.splice(+b.getAttribute('data-sec-tirar'), 1);
       salvar(); desenharMagias(); desenharResumo();
     });
 
     // ---------- Aba 3: Especialidade ----------
+    // Círculo de cada magia de especialidade: as ganhas no 1º, 5º, 9º, 13º e 17º nível são de 1º a 5º círculo
+    function magiasComCirculo(a, n) {
+      var m = INV_ARQUETIPOS[a].magias, out = [];
+      Object.keys(m).forEach(function (k, i) { if (+k <= n) m[k].forEach(function (nome) { out.push([nome, i + 1]); }); });
+      return out;
+    }
+    function desenharMagiasArq() {
+      var e = espacosMagia(nv());
+      $('arq-magias').innerHTML = magiasComCirculo(arq(), nv()).map(function (m) {
+        var livre = e.some(function (t, i) { return i + 1 >= m[1] && livres(i + 1) > 0; }), conc = est.concentracao === m[0];
+        return '<div class="b-row"><span class="b-label">' + esc(m[0]) + '<span class="b-desc">' + m[1] + 'º círculo</span></span><span class="b-acoes">' +
+          '<button type="button" class="btn-ghost" data-conjurar="' + esc(m[0]) + '" data-circ-min="' + m[1] + '"' + (livre ? '' : ' disabled') + '>Conjurar</button>' +
+          '<button type="button" class="btn-ghost" data-conc="' + esc(m[0]) + '" aria-pressed="' + conc + '">' + (conc ? 'Concentrando' : 'Concentrar') + '</button></span></div>';
+      }).join('');
+      $('arq-conc').textContent = est.concentracao ? 'Concentrado em ' + est.concentracao + '. Outra magia de concentração encerra esta.' : '';
+    }
+    $('arq-magias').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-conjurar')) {
+        var nome = b.getAttribute('data-conjurar'), min = +b.getAttribute('data-circ-min'), c = 0;
+        for (var i = min; i <= 5; i++) if (livres(i) > 0) { c = i; break; }
+        if (!c) { avisar('Sem espaço livre de ' + min + 'º círculo ou maior.'); return; }
+        guardarDesfazer(nome + ' conjurada com um espaço de ' + c + 'º círculo');
+        est.usados[c - 1]++;
+        avisar(nome + ' conjurada (espaço de ' + c + 'º círculo).');
+      } else if (b.hasAttribute('data-conc')) {
+        var nc = b.getAttribute('data-conc'), velha = est.concentracao;
+        est.concentracao = velha === nc ? '' : nc;
+        avisar(est.concentracao ? (velha ? velha + ' acabou. ' : '') + 'Concentrado em ' + nc + '.' : 'Concentração encerrada.');
+      } else return;
+      var sel = b.hasAttribute('data-conc') ? '[data-conc="' + b.getAttribute('data-conc') + '"]' : '[data-conjurar="' + b.getAttribute('data-conjurar') + '"]';
+      salvar(); desenharMagias(); desenharMagiasArq(); desenharResumo();
+      var f = $('arq-magias').querySelector(sel); if (f && !f.disabled) f.focus();
+    });
     function pipsHtml(total, usados, attr) {
       var h = '';
       for (var k = 0; k < total; k++) {
@@ -467,7 +560,7 @@
       $('arq-carac').innerHTML = caracArquetipo(a, n).map(function (c) {
         return '<div class="b-row"><span class="b-label">' + esc(c[1]) + '<span class="b-desc">' + esc(c[2]) + '</span></span><span class="b-value">' + c[0] + 'º</span></div>';
       }).join('');
-      $('arq-magias').innerHTML = magiasEspecialidade(a, n).map(function (m) { return '<span class="prop-chip">' + esc(m) + '</span>'; }).join('');
+      desenharMagiasArq();
 
       if (a === 'mortos') {
         sub = 'Cadáver Pequeno, Médio ou Grande a até 9 m para chamar a invocação';
@@ -485,7 +578,10 @@
                 '<button type="button" class="btn-ghost" data-servo-tirar="' + i + '">Destruído</button></span></div>';
             }).join('') + '</div></div>';
         }
-        if (n >= 11) p += '<div class="arq-bloco"><h3>Memória Muscular</h3><label class="check-linha"><input type="checkbox" id="f-cadaver3"' + (est.inv.cadaver3 ? ' checked' : '') + ' /> O cadáver de agora tinha 3 ataques ou mais</label><p class="field-hint">Marcado, a invocação ataca 3 vezes com a ação de Ataque.</p></div>';
+        if (n >= 11) p += '<div class="arq-bloco"><h3>Memória Muscular</h3><label class="check-linha"><input type="checkbox" id="f-cadaver3"' + (est.inv.cadaver3 ? ' checked' : '') + ' /> O cadáver de agora tinha 3 ataques ou mais</label><p class="field-hint">Marcado, a invocação ataca 3 vezes com a ação de Ataque. O que o cadáver tinha vai para o resumo e o Combate.</p>' +
+          '<div class="inv-linha">' + [['desloc', 'Deslocamentos', 'voo 18 m'], ['sentidos', 'Sentidos', 'visão no escuro 18 m'], ['resist', 'Resistências', 'frio, fogo'], ['danos', 'Tipos de dano', 'perfurante, veneno']].map(function (c) {
+            return '<div class="field-group"><label for="f-cad-' + c[0] + '">' + c[1] + '</label><input id="f-cad-' + c[0] + '" type="text" maxlength="80" autocomplete="off" placeholder="' + c[2] + '" value="' + esc(est.cadaver[c[0]]) + '" /></div>';
+          }).join('') + '</div></div>';
       } else if (a === 'dragoes') {
         var tipo = INV_DRAGOES.filter(function (d) { return d[0] === est.dragao; })[0] || INV_DRAGOES[9];
         sub = 'Dragão ' + tipo[0] + ' · dano ' + tipo[1].toLowerCase();
@@ -494,7 +590,7 @@
           '</select><p class="field-hint">Resiste a ' + tipo[1].toLowerCase() + (n >= 11 ? ' (imune desde o 11º)' : '') + ' e pode trocar o dano corpo a corpo por ele.</p></div></div>';
         var dados = soproDados(n);
         if (dados) {
-          var cd = soproCD(n, modInv('con')), usos = proficiencia(n);
+          var cd = soproCD(n, modInv('con')), usos = soproUsos(n);
           est.sopros = Math.min(est.sopros, usos);
           p += '<div class="arq-bloco"><h3>Sopro do Dragão · ' + (usos - est.sopros) + ' de ' + usos + '</h3>' +
             '<p class="field-hint">Cone de 4,5 m ou linha de 9 × 1,5 m. Teste de DES CD ' + cd + ' (8 + CON da invocação + proficiência). ' + dados + ' de ' + tipo[1].toLowerCase() + ', metade no sucesso.</p>' +
@@ -513,8 +609,12 @@
       } else if (a === 'aberracoes') {
         var mx = mutacoesMax(n), neg = est.mutacoes.some(mutacaoNegativa), cheio = est.mutacoes.length >= mx, dv = danoVersatil(est.mutacoes);
         var usada = function (id) { return n >= 15 && est.mutacoes.some(function (m) { return m.t === id; }); };
-        sub = 'Mutações: ' + est.mutacoes.length + ' de ' + mx + ' · a mesma forma dura 8 horas';
-        p = '<div class="arq-bloco"><h3>Rolar uma mutação</h3><p class="field-hint">' +
+        var hf = regraCasa('formaHoras'), resta = est.formaInicio ? est.formaInicio + hf * 3600000 - Date.now() : 0;
+        sub = 'Mutações: ' + est.mutacoes.length + ' de ' + mx + ' · a mesma forma dura ' + hf + ' horas';
+        p = '<p class="field-hint forma-relogio" id="forma-relogio">' + (!est.formaInicio ? 'O relógio da forma começa na primeira mutação.' :
+          resta > 0 ? 'Forma atual: faltam ' + Math.floor(resta / 3600000) + ' h ' + Math.floor(resta % 3600000 / 60000) + ' min.' :
+          'Passaram ' + hf + ' horas desde a primeira mutação. A forma pode mudar: toque em Nova forma e role de novo.') + '</p>';
+        p += '<div class="arq-bloco"><h3>Rolar uma mutação</h3><p class="field-hint">' +
           (n >= 15 ? 'No 15º nível: um giro em cada tabela.' : 'Escolha a tabela. Pode repetir tabela, desde que não passe de ' + mx + ' mutações.') +
           ' Tirar 1 é negativo e anula os efeitos bons tirados antes. Nas tabelas de dano o 1 apaga só aquela tabela.</p>' +
           '<div class="breakdown">' + INV_MUTACOES.map(function (t) {
@@ -528,7 +628,7 @@
             var t = INV_MUTACOES.filter(function (x) { return x.id === m.t; })[0];
             return '<div class="b-row' + (m.valor === 1 && t.id !== 'caotica' ? ' negativa' : '') + '"><span class="b-label">' + esc(mutacaoTexto(m)) + '<span class="b-desc">' + esc(t.nome) + (m.t === 'caotica' && m.valor === 3 ? '' : ' · saiu ' + (m.imune ? '15+, depois ' : '') + m.valor) + '</span></span><span class="b-value">' + (i + 1) + '</span></div>';
           }).join('') || '<p class="field-hint">Nenhuma ainda.</p>') + '</div>' +
-          '<div class="ramos-mesa-linha" style="margin-top:8px"><button type="button" class="btn-ghost" id="mut-limpar">Nova forma (passaram 8 horas)</button></div></div>';
+          '<div class="ramos-mesa-linha" style="margin-top:8px"><button type="button" class="btn-ghost" id="mut-limpar">Nova forma (passaram ' + hf + ' horas)</button></div></div>';
       } else {
         sub = 'Ataque Natural sempre ácido; você e aliados são imunes a ele';
         if (n < 6) p = '<p class="field-hint">A Armadura Simbionte chega no 6º nível.</p>';
@@ -539,11 +639,18 @@
             linha('Ácido no inimigo engolfado, por turno', nv()) +
             linha('CD para escapar', '8 + FOR ou DES ' + sinal(Math.max(modInv('for'), modInv('des'))) + ' + ' + proficiencia(n) + ' = ' + (8 + Math.max(modInv('for'), modInv('des')) + proficiencia(n))) +
             '</div><div class="field-group" style="margin-top:8px"><label for="f-municao">Munições projetadas (1d10)</label><div class="ramos-mesa-linha">' +
-            '<input id="f-municao" type="number" min="1" max="10" step="1" inputmode="numeric" data-dados="1d10" /><button type="button" class="btn-ghost btn-dado" data-rolar="f-municao" data-rotulo="Munições do limo">Rolar</button></div></div></div>';
+            '<input id="f-municao" type="number" min="1" max="10" step="1" inputmode="numeric" data-dados="1d10" /><button type="button" class="btn-ghost btn-dado" data-rolar="f-municao" data-rotulo="Munições do limo">Rolar</button></div></div>' +
+            '<div class="inv-linha" style="margin-top:8px"><div class="field-group"><label for="f-simb-tipo">Engolfando agora</label><select id="f-simb-tipo">' +
+            [['', 'Ninguém'], ['aliado', 'Um aliado'], ['inimigo', 'Um inimigo']].map(function (o) { return '<option value="' + o[0] + '"' + (est.simbionte.tipo === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+            (est.simbionte.tipo ? '<div class="field-group"><label for="f-simb-alvo">Quem</label><input id="f-simb-alvo" type="text" maxlength="40" autocomplete="off" placeholder="' + (est.simbionte.tipo === 'aliado' ? 'Thorin' : 'Ogro') + '" value="' + esc(est.simbionte.alvo) + '" /></div>' : '') + '</div>' +
+            (est.simbionte.tipo === 'inimigo' ? '<div class="ramos-mesa-linha"><button type="button" class="btn-ghost btn-strong" id="simb-acido">Ácido do turno (' + n + ')</button><button type="button" class="btn-ghost" id="simb-soltar">Soltar</button></div>' :
+              est.simbionte.tipo === 'aliado' ? '<p class="field-hint">' + esc(est.simbionte.alvo || 'O aliado') + ' fica com CA ' + simbionteCA(n) + ' e armas projetadas +' + simbionteBonus(n) + '.</p><div class="ramos-mesa-linha"><button type="button" class="btn-ghost" id="simb-soltar">Soltar</button></div>' : '') + '</div>';
           if (n >= 15) {
             var g = dividirGosma(pvAtual());
             p += '<div class="arq-bloco"><h3>Forma Estranha</h3><p class="field-hint">' +
-              (g ? 'Com ' + pvAtual() + ' PV, vira duas gosmas de ' + g[0] + ' PV, um tamanho menor cada.' : 'Precisa de pelo menos 10 PV para se dividir (agora: ' + pvAtual() + ').') + '</p></div>';
+              (est.gosmas.length ? 'Dividido em duas gosmas, um tamanho menor cada. Juntar soma o que sobrou nas duas.' : g ? 'Com ' + pvAtual() + ' PV, vira duas gosmas de ' + g[0] + ' PV, um tamanho menor cada.' : 'Precisa de pelo menos 10 PV para se dividir (agora: ' + pvAtual() + ').') + '</p>' +
+              (est.gosmas.length ? '<div class="inv-linha">' + est.gosmas.map(function (gm, i) { return '<div class="field-group"><label for="f-gosma-' + i + '">Gosma ' + (i + 1) + ' (PV)</label><input id="f-gosma-' + i + '" type="number" min="0" step="1" inputmode="numeric" data-gosma="' + i + '" value="' + gm.pv + '" /></div>'; }).join('') + '</div><div class="ramos-mesa-linha"><button type="button" class="btn-ghost" id="gosma-juntar">Juntar as gosmas</button></div>' :
+                g ? '<div class="ramos-mesa-linha"><button type="button" class="btn-ghost btn-strong" id="gosma-dividir">Dividir</button></div>' : '') + '</div>';
           }
         }
       }
@@ -552,7 +659,7 @@
     }
     $('arq-painel').addEventListener('click', function (ev) {
       var b = ev.target.closest('button'); if (!b) return;
-      var n = nv();
+      var n = nv(), antes = JSON.stringify(est);
       if (b.hasAttribute('data-servo')) {
         est.servos = adicionarServo(est.servos, b.getAttribute('data-servo'), n);
       } else if (b.hasAttribute('data-servo-atacar')) {
@@ -567,7 +674,7 @@
         est.lendarias += b.getAttribute('data-lendaria') === '1' ? -1 : 1;
       } else if (b.id === 'rolar-sopro') {
         var r = rolarExpr(soproDados(n)), tipo = (INV_DRAGOES.filter(function (d) { return d[0] === est.dragao; })[0] || INV_DRAGOES[9])[1];
-        if (est.sopros < proficiencia(n)) est.sopros++;
+        if (est.sopros < soproUsos(n)) est.sopros++;
         copiarRolagem(b, '🐉 **' + nomeInv() + '** sopra: ' + r.texto + ' = **' + r.total + '** de ' + tipo.toLowerCase() + ' (DES CD ' + soproCD(n, modInv('con')) + ', metade no sucesso)', function () { return $('rolar-sopro'); });
       } else if (b.id === 'rolar-asas') {
         var ra = rolarExpr('2d10');
@@ -583,19 +690,36 @@
       } else if (b.hasAttribute('data-mutar-ambos')) {
         est.mutacoes.push({ t: 'caotica', valor: 3 });
       } else if (b.id === 'mut-limpar') {
-        est.mutacoes = [];
+        est.mutacoes = []; est.formaInicio = 0;
+      } else if (b.id === 'gosma-dividir') {
+        var gd = dividirGosma(pvAtual()); if (!gd) return;
+        est.gosmas = [{ pv: gd[0] }, { pv: gd[1] }];
+      } else if (b.id === 'gosma-juntar') {
+        est.inv.pv = Math.min(pvMax(), est.gosmas.reduce(function (s, g) { return s + (Number(g.pv) || 0); }, 0)); est.gosmas = [];
+      } else if (b.id === 'simb-acido') {
+        copiarRolagem(b, '🟢 **' + nomeInv() + '** digere ' + (est.simbionte.alvo || 'o inimigo engolfado') + ': **' + n + '** de ácido', function () { return $('simb-acido'); });
+        return;
+      } else if (b.id === 'simb-soltar') {
+        est.simbionte = { alvo: '', tipo: '' };
       } else return;
+      if (b.hasAttribute('data-mutar') && !est.formaInicio) est.formaInicio = Date.now();
+      guardarDesfazer(b.hasAttribute('data-mutar') ? 'Mutação rolada' : b.hasAttribute('data-servo-tirar') ? 'Servo destruído' : b.hasAttribute('data-sopro') || b.hasAttribute('data-lendaria') ? 'Uso marcado' : b.textContent.trim(), antes);
       salvar(); desenharEspecialidade(); desenharResumo();
     });
     $('arq-painel').addEventListener('input', function (ev) {
+      var m = /^f-cad-(\w+)$/.exec(ev.target.id), gi = ev.target.getAttribute('data-gosma');
       if (ev.target.id === 'f-servo-atq') est.servoAtaque.acerto = ev.target.value;
       else if (ev.target.id === 'f-servo-dano') est.servoAtaque.dano = ev.target.value;
+      else if (m) est.cadaver[m[1]] = ev.target.value.slice(0, 80);
+      else if (ev.target.id === 'f-simb-alvo') est.simbionte.alvo = ev.target.value.slice(0, 40);
+      else if (gi != null) est.gosmas[+gi].pv = Math.max(0, Number(ev.target.value) || 0);
       else return;
       salvar();
     });
     $('arq-painel').addEventListener('change', function (ev) {
       if (ev.target.id === 'f-cadaver3') { est.inv.cadaver3 = ev.target.checked; salvar(); desenharResumo(); return; }
       if (ev.target.id === 'f-dragao') { est.dragao = ev.target.value; salvar(); desenharEspecialidade(); desenharResumo(); }
+      if (ev.target.id === 'f-simb-tipo') { est.simbionte.tipo = ev.target.value; salvar(); desenharEspecialidade(); var f = $(est.simbionte.tipo ? 'f-simb-alvo' : 'f-simb-tipo'); if (f) f.focus(); }
     });
 
     // ---------- Cartão do lado ----------
@@ -615,9 +739,9 @@
         $('result-label').textContent = nomeInv() + ' · ' + n + 'º nível';
         $('result').textContent = pvAtual() + ' / ' + pvMax() + ' PV';
         h += linha('CA', caInvocacao(n, modInv('des'), est.inv.armadura));
-        h += linha('Ataque', at.ataques ? sinal(at.acerto) + (at.dano ? ' · ' + at.dano : ' · ' + (esc(est.inv.truque) || 'truque')) + (at.tipoDano ? ' ' + at.tipoDano : '') + (at.ataques > 1 ? ' · ' + at.ataques + '×' : '') + (at.acaoBonus ? ' · +1 na ação bônus' : '') : 'não pode atacar (mutação)');
+        h += linha('Ataque', at.ataques ? sinal(at.acerto) + (at.semDano ? ' · não causa dano (1 nas três tabelas de dano)' : at.dano ? ' · ' + at.dano : ' · ' + (esc(est.inv.truque) || 'truque')) + (at.tipoDano ? ' ' + at.tipoDano : '') + (at.ataques > 1 ? ' · ' + at.ataques + '×' : '') + (at.acaoBonus ? ' · +1 na ação bônus' : '') : 'não pode atacar (mutação)');
         h += linha('Proficiência', sinal(proficiencia(n)));
-        h += linha('Deslocamento', arq() === 'dragoes' ? '9 m · voo ' + (n >= 11 ? 18 : 9) + ' m' : '9 m');
+        h += linha('Deslocamento', deslocamentoTexto(n));
         h += linha('Estado', estados[est.inv.estado]);
         if (aba === 'aba3') h += linha('Especialidade', INV_ARQUETIPOS[arq()].nome);
         btn.textContent = 'Rolar ataque';
@@ -625,19 +749,32 @@
       $('resumo').innerHTML = h;
     }
 
+    // Deslocamento do resumo: voo dos Dragões e a tabela Deslocamentos das Aberrações (págs. 107 e 109)
+    function deslocamentoTexto(n) {
+      if (arq() === 'dragoes') return '9 m · voo ' + (n >= 11 ? 18 : 9) + ' m';
+      if (arq() !== 'aberracoes') return '9 m';
+      var d = mutacoesAtivas(est.mutacoes).filter(function (m) { return m.t === 'deslocamento'; }), t = '9 m';
+      if (d.some(function (m) { return m.valor === 1; })) return '6 m, só caminhada';
+      var extra = { 2: 'voo 12 m', 3: 'natação 12 m', 4: 'escavação 6 m' };
+      d.forEach(function (m) { if (extra[m.valor] && t.indexOf(extra[m.valor]) < 0) t += ' · ' + extra[m.valor]; });
+      return t;
+    }
+
     function rolarAtaque(b) {
       var at = ataqueAtual();
       if (!at.ataques) { avisar(nomeInv() + ' não pode atacar: saiu 1 no Ataque extra.'); return; }
       var d20 = rolarDado(20), txt = '🎲 **' + nomeInv() + '** ataca: 1d20 (' + d20 + ') ' + sinal(at.acerto) + ' = **' + (d20 + at.acerto) + '**' + (d20 === 20 ? ' · crítico!' : '');
       if (at.dano) { var r = rolarExpr(at.dano); txt += ' · dano ' + r.texto + ' = **' + r.total + '**' + (at.tipoDano ? ' (' + at.tipoDano + ')' : ''); }
+      else if (at.semDano) txt += ' · sem dano (mutação)';
       else txt += ' · ' + (est.inv.truque || 'truque');
       copiarRolagem(b, txt, function () { return $('principal-btn'); });
       avisar(txt.replace(/\*\*/g, ''));
     }
     function descansoLongo() {
+      guardarDesfazer('Descanso longo');
       est.usados = [0, 0, 0, 0, 0];
       est.sopros = 0; est.lendarias = 0;
-      est.secundarias = []; est.servos = [];
+      est.secundarias = []; est.servos = []; est.gosmas = []; est.concentracao = ''; est.simbionte = { alvo: '', tipo: '' };
       est.inv.pv = null;
       if (est.inv.estado === 'caida') est.inv.estado = 'dispensada';
       salvar(); desenharTudo();
@@ -651,16 +788,117 @@
       ['aba', 'nomePersonagem', 'carteira', 'arquetipo'].forEach(function (k) { est[k] = velho[k]; });
       salvar(); location.reload();
     });
+    // Resumo p/ Mestre (Alt+R): o estado da invocação pronto para colar no Discord
+    function resumoMestre() {
+      var n = nv(), at = ataqueAtual(), estados = { ativa: 'em campo', dispensada: 'mandada de volta', caida: 'caiu (volta no descanso longo)' };
+      var l = ['**' + nomeInv() + '**' + (est.nomePersonagem ? ', invocação de ' + est.nomePersonagem : '') + ' (Invocador ' + n + 'º · ' + INV_ARQUETIPOS[arq()].nome + ')'];
+      l.push('PV ' + pvAtual() + '/' + pvMax() + ' · CA ' + caInvocacao(n, modInv('des'), est.inv.armadura) + ' · ' + deslocamentoTexto(n) + ' · ' + estados[est.inv.estado]);
+      l.push(at.ataques ? 'Ataque ' + sinal(at.acerto) + (at.semDano ? ', sem dano' : at.dano ? ' · ' + at.dano : '') + (at.tipoDano ? ' ' + at.tipoDano : '') + (at.ataques > 1 ? ' · ' + at.ataques + '×' : '') + (at.acaoBonus ? ' · +1 na ação bônus' : '') : 'Não pode atacar (mutação)');
+      l.push(ATTRS.map(function (a) { return a[1] + ' ' + attrsInv()[a[0]]; }).join(' · '));
+      var sv = est.inv.salvaguardas.map(function (a) { return a.toUpperCase() + ' ' + sinal(testeInvocacao(n, modInv(a), true)); });
+      var pe = est.inv.pericias.filter(Boolean).map(function (nome) { var p = INV_PERICIAS.filter(function (x) { return x[0] === nome; })[0]; return p ? nome + ' ' + sinal(testeInvocacao(n, modInv(p[1]), true)) : ''; }).filter(Boolean);
+      if (sv.length || pe.length) l.push((sv.length ? 'Resistência: ' + sv.join(', ') : '') + (sv.length && pe.length ? ' · ' : '') + (pe.length ? 'Perícias: ' + pe.join(', ') : ''));
+      if (n >= 5) l.push('Interposição ' + (est.reacoes.interp ? 'usada' : 'livre') + (n >= 7 ? ' · Sincronia ' + (est.reacoes.sinc ? 'usada' : 'livre') : ''));
+      var e = espacosMagia(n);
+      l.push('Espaços livres: ' + e.map(function (t, i) { return t ? (i + 1) + 'º ' + (t - est.usados[i]) + '/' + t : ''; }).filter(Boolean).join(' · '));
+      if (est.secundarias.length) l.push('Secundárias: ' + est.secundarias.map(function (s) { return s.nome + (s.pv ? ' (' + s.pv + ' PV' : ' (') + (s.pv ? ', ' : '') + s.rodadas + ' rodadas)'; }).join(', '));
+      if (arq() === 'mortos' && est.servos.length) l.push('Servos: ' + est.servos.length + ' de ' + servosMax(n));
+      if (arq() === 'dragoes' && soproDados(n)) l.push('Sopro: ' + (soproUsos(n) - est.sopros) + ' de ' + soproUsos(n) + (acoesLendarias(n) ? ' · Ações lendárias: ' + (4 - est.lendarias) + ' de 4' : ''));
+      if (arq() === 'aberracoes') { var ma = mutacoesAtivas(est.mutacoes); if (ma.length) l.push('Mutações: ' + ma.map(mutacaoTexto).join('; ')); }
+      var cad = cadaverTexto(); if (cad) l.push('Do cadáver: ' + cad);
+      if (arq() === 'limos' && est.gosmas.length) l.push('Dividido: ' + est.gosmas.map(function (g, i) { return 'gosma ' + (i + 1) + ' ' + g.pv + ' PV'; }).join(' · '));
+      if (arq() === 'limos' && est.simbionte.tipo) l.push('Engolfando ' + (est.simbionte.alvo || (est.simbionte.tipo === 'aliado' ? 'um aliado' : 'um inimigo')) + (est.simbionte.tipo === 'inimigo' ? ' (' + n + ' de ácido por turno)' : ''));
+      if (est.concentracao) l.push('Concentrado em ' + est.concentracao);
+      return l.join('\n');
+    }
+    function cadaverTexto() {
+      if (arq() !== 'mortos' || nv() < 11) return '';
+      return [['desloc', ''], ['sentidos', ''], ['resist', 'resiste a '], ['danos', 'dano ']].filter(function (c) { return est.cadaver[c[0]]; }).map(function (c) { return c[1] + est.cadaver[c[0]]; }).join(' · ');
+    }
     $('copiar-btn').addEventListener('click', function () {
-      var n = nv(), at = ataqueAtual();
-      var txt = '**' + nomeInv() + '** (Invocador ' + n + 'º, ' + INV_ARQUETIPOS[arq()].nome + ')\n' +
-        'PV ' + pvAtual() + '/' + pvMax() + ' · CA ' + caInvocacao(n, modInv('des'), est.inv.armadura) + ' · Ataque ' + sinal(at.acerto) + (at.dano ? ' (' + at.dano + ')' : '') + '\n' +
-        ATTRS.map(function (a) { return a[1] + ' ' + attrsInv()[a[0]]; }).join(' · ');
-      copiarRolagem(this, txt, function () { return $('copiar-btn'); });
+      copiarRolagem(this, resumoMestre(), function () { return $('copiar-btn'); });
+      avisar('Resumo copiado. Cole no Discord ou mande para o Mestre.');
     });
+
+    // Combate (Alt+B): o que se usa numa rodada, numa janela só. Os botões acionam os da página.
+    var comb = { rodada: 1 };
+    function linhaC(esq, dir) { return '<div class="comb-linha"><span>' + esq + '</span><span class="b-acoes">' + dir + '</span></div>'; }
+    function desenharCombate() {
+      var n = nv(), at = ataqueAtual(), h = '';
+      h += linhaC('Rodada <span class="comb-num">' + comb.rodada + '</span>', '<button type="button" class="btn-ghost" data-c="menos" aria-label="Rodada anterior">−</button><button type="button" class="btn-ghost btn-strong" data-c="mais">Próxima rodada</button>');
+      h += linhaC(esc(nomeInv()) + ' <span class="comb-num">' + pvAtual() + '</span> / ' + pvMax() + ' PV',
+        '<label class="sr-only" for="comb-pv">Quanto de dano ou cura</label><input id="comb-pv" type="number" min="0" step="1" inputmode="numeric" placeholder="0" /><button type="button" class="btn-ghost" data-c="dano">Dano</button><button type="button" class="btn-ghost" data-c="cura">Cura</button>');
+      h += linhaC(at.ataques ? 'Ataque ' + sinal(at.acerto) + (at.semDano ? ', sem dano' : at.dano ? ' · ' + esc(at.dano) : '') + (at.ataques > 1 ? ' · ' + at.ataques + '×' : '') : 'Não pode atacar (mutação)',
+        at.ataques ? '<button type="button" class="btn-ghost btn-dado" data-c="atacar">Rolar ataque</button>' : '');
+      if (n >= 5) {
+        [['interp', 'Interposição Instintiva', 5], ['sinc', 'Sincronia Vital', 7]].forEach(function (r) {
+          if (n >= r[2]) h += linhaC(r[1], '<button type="button" class="btn-ghost" data-c="r-' + r[0] + '" aria-pressed="' + (est.reacoes[r[0]] ? 'true' : 'false') + '">' + (est.reacoes[r[0]] ? 'Usada' : 'Usar') + '</button>');
+        });
+      }
+      est.secundarias.forEach(function (s, i) {
+        h += linhaC(esc(s.nome) + ' · ' + s.rodadas + ' rodada' + (s.rodadas === 1 ? '' : 's') + (s.pv ? ' · ' + esc(s.pv) + ' PV' : ''), s.atq !== '' && s.atq != null || s.dano ? '<button type="button" class="btn-ghost btn-dado" data-c="sec-' + i + '">Atacar</button>' : '');
+      });
+      if (arq() === 'dragoes' && soproDados(n)) {
+        h += linhaC('Sopro · ' + (soproUsos(n) - est.sopros) + ' de ' + soproUsos(n), '<button type="button" class="btn-ghost btn-dado" data-c="sopro">Soprar (' + soproDados(n) + ')</button>');
+        if (acoesLendarias(n)) h += linhaC('Ações lendárias · ' + (4 - est.lendarias) + ' de 4', '<button type="button" class="btn-ghost btn-dado" data-c="asas">Asas (2d10)</button>');
+      }
+      if (arq() === 'mortos') est.servos.forEach(function (s, i) {
+        h += linhaC(esc(s) + ' ' + (i + 1) + ' · 1 PV', '<button type="button" class="btn-ghost btn-dado" data-c="servo-' + i + '">Atacar</button>');
+      });
+      if (arq() === 'limos') est.gosmas.forEach(function (g, i) { h += linhaC('Gosma ' + (i + 1) + ' <span class="comb-num">' + g.pv + '</span> PV', ''); });
+      if (arq() === 'limos' && est.simbionte.tipo === 'inimigo') h += linhaC('Engolfando ' + esc(est.simbionte.alvo || 'um inimigo'), '<button type="button" class="btn-ghost btn-dado" data-c="acido">Ácido (' + n + ')</button>');
+      var cad = cadaverTexto(); if (cad) h += linhaC('Do cadáver: ' + esc(cad), '');
+      if (est.concentracao) h += linhaC('Concentrado em ' + esc(est.concentracao), '<button type="button" class="btn-ghost" data-c="conc">Encerrar</button>');
+      h += linhaC('', '<button type="button" class="btn-reset" data-c="fim">encerrar combate</button>');
+      $('combate-body').innerHTML = h;
+    }
+    $('combate-body').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-c]'); if (!b) return;
+      var c = b.getAttribute('data-c'), m, aviso = '';
+      $('live-result').textContent = '';
+      if (c === 'mais') { comb.rodada++; $('sec-rodada').click(); aviso = 'Rodada ' + comb.rodada + '. Reações de volta.'; }
+      else if (c === 'menos') comb.rodada = Math.max(1, comb.rodada - 1);
+      else if (c === 'dano' || c === 'cura') { var v = Math.abs(Number($('comb-pv').value) || 0); if (!v) { $('comb-pv').focus(); return; } mexerPv(c === 'dano' ? -v : v); }
+      else if (c === 'atacar') rolarAtaque(b);
+      else if ((m = /^r-(\w+)$/.exec(c))) { est.reacoes[m[1]] = !est.reacoes[m[1]]; salvar(); desenharMesa(); }
+      else if ((m = /^sec-(\d+)$/.exec(c))) { var s = est.secundarias[+m[1]]; rolarCriatura(b, s.nome, s.atq, s.dano); }
+      else if (c === 'sopro') { $('rolar-sopro').click(); aviso = 'Sopro rolado e copiado.'; }
+      else if (c === 'asas') { $('rolar-asas').click(); aviso = 'Asas roladas e copiadas.'; }
+      else if ((m = /^servo-(\d+)$/.exec(c))) { var sv = document.querySelector('[data-servo-atacar="' + m[1] + '"]'); if (sv) sv.click(); }
+      else if (c === 'acido') { var ac = $('simb-acido'); if (ac) ac.click(); aviso = 'Ácido copiado.'; }
+      else if (c === 'conc') { est.concentracao = ''; salvar(); desenharMagiasArq(); aviso = 'Concentração encerrada.'; }
+      else if (c === 'fim') { comb.rodada = 1; aviso = 'Combate encerrado.'; }
+      desenharCombate();
+      var foco = $('combate-body').querySelector('[data-c="' + c + '"]'); if (foco) foco.focus();
+      $('combate-aviso').textContent = $('live-result').textContent || aviso;
+    });
+    $('combate-body').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && ev.target.id === 'comb-pv') { ev.preventDefault(); $('combate-body').querySelector('[data-c="dano"]').click(); }
+    });
+    var antesCombate = null;
+    $('combate-btn').addEventListener('click', function () {
+      if ($('combate-dialog').open) { $('combate-dialog').close(); return; }
+      antesCombate = document.activeElement;
+      $('combate-aviso').textContent = '';
+      desenharCombate(); $('combate-dialog').showModal();
+    });
+    $('combate-close').addEventListener('click', function () { $('combate-dialog').close(); });
+    $('combate-dialog').addEventListener('click', function (ev) { if (ev.target === this) this.close(); });
+    $('combate-dialog').addEventListener('close', function () { if (antesCombate && antesCombate.focus) antesCombate.focus(); });
+
+    INV_API.resumo = resumoMestre;
+    INV_API.redesenhar = function () { desenharTudo(); };
+    INV_API.cartao = function () {
+      var n = nv(), at = ataqueAtual();
+      return { nome: nomeInv(), dono: est.nomePersonagem, nivel: n, arquetipo: INV_ARQUETIPOS[arq()].nome, pv: pvAtual(), pvMax: pvMax(), ca: caInvocacao(n, modInv('des'), est.inv.armadura),
+        desloc: deslocamentoTexto(n), prof: proficiencia(n), attrs: attrsInv(), mods: ATTRS.map(function (a) { return [a[1], attrsInv()[a[0]], modInv(a[0])]; }),
+        ataque: at.ataques ? { acerto: at.acerto, dano: at.semDano ? '' : at.dano || '', tipo: at.tipoDano || '', vezes: at.ataques } : null, cd: cdMagia(n, modConj()) };
+    };
 
     function desenharTudo() {
       $('f-nivel').value = nv();
+      $('cura-dado').textContent = '1d' + regraCasa('curaDado');
+      $('f-cura-rol').setAttribute('data-dados', Math.max(1, Math.min(60, Number($('f-cura-min').value) || 1)) + 'd' + regraCasa('curaDado'));
       segAtivo('#conj-seg', 'data-conj', est.conj);
       desenharAtaque(); desenharPvGrid(); desenharInvocacao(); desenharMesa(); desenharCaracteristicas();
       desenharMagias(); desenharEspecialidade(); desenharResumo();

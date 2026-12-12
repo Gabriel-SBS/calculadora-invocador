@@ -41,7 +41,18 @@
       caido: false,
       nomePersonagem: '',
       arquetipo: 'mortos',
-      carteira: { po: 0, pp: 0, pc: 0 }
+      carteira: { po: 0, pp: 0, pc: 0 },
+      // v0.9: secundárias favoritas, gosmas dos Limos, Simbionte, forma das Aberrações, concentração e cadáver
+      favoritas: [],
+      gosmas: [],
+      simbionte: { alvo: '', tipo: '' },
+      formaInicio: 0,
+      concentracao: '',
+      cadaver: { desloc: '', sentidos: '', resist: '', danos: '' },
+      // v0.10: Caderno, Diário e Modo Sessão
+      caderno: { notas: '', checklist: [] },
+      diario: [],
+      sessao: null
     };
   }
 
@@ -52,6 +63,11 @@
     est.inv = Object.assign(estadoPadrao().inv, salvo.inv || {});
     est.inv.attrs = Object.assign(estadoPadrao().inv.attrs, (salvo.inv || {}).attrs || {});
     est.carteira = Object.assign(estadoPadrao().carteira, salvo.carteira || {});
+    est.simbionte = Object.assign(estadoPadrao().simbionte, salvo.simbionte || {});
+    est.cadaver = Object.assign(estadoPadrao().cadaver, salvo.cadaver || {});
+    est.caderno = Object.assign(estadoPadrao().caderno, salvo.caderno || {});
+    ['favoritas', 'gosmas', 'diario', 'secundarias', 'servos', 'mutacoes'].forEach(function (k) { if (!Array.isArray(est[k])) est[k] = []; });
+    if (!Array.isArray(est.caderno.checklist)) est.caderno.checklist = [];
     if (['mortos', 'dragoes', 'aberracoes', 'limos'].indexOf(est.arquetipo) < 0) est.arquetipo = 'mortos';
     return est;
   }

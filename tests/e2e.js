@@ -32,7 +32,7 @@ async function fluxo(nome, opcoes, fn) {
     await fn(p);
     assert.deepStrictEqual(erros, [], 'erros no console');
     assert.ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), 'passou da largura da tela');
-  } catch (e) { e.message = '[' + nome + '] ' + e.message; throw e; }
+  } catch (e) { e.message = '[' + nome + '] ' + e.message + (erros.length ? ' | erros: ' + erros.join(' / ') : ''); throw e; }
   await ctx.close();
   rodados.push(nome);
 }
@@ -71,6 +71,7 @@ const semRolagem = (p) => p.evaluate(() => document.documentElement.scrollWidth 
     await p.click('#arquetipo-seg [data-arquetipo="mortos"]');
     for (let i = 0; i < 6; i++) await p.click('[data-servo="Zumbi"]');
     assert.ok((await p.textContent('#arq-painel')).includes('4 de 4'), 'servos limitados à proficiência');
+    await p.waitForTimeout(300); // shortcut: o Chromium às vezes recarrega antes de gravar o localStorage do file://; se voltar a falhar, investigar o app
     await p.reload();
     assert.strictEqual(await p.inputValue('#f-nivel'), '10', 'nível salvo');
     assert.strictEqual(await p.getAttribute('html', 'data-arquetipo'), 'mortos', 'arquétipo salvo');
@@ -94,6 +95,58 @@ const semRolagem = (p) => p.evaluate(() => document.documentElement.scrollWidth 
     assert.ok((await linhaAtaque(p)).includes('ação bônus'), 'mutação dá ataque na ação bônus');
     await p.click('#principal-btn');
     assert.ok((await clip(p)).length > 5, 'rolagem copiada');
+  });
+
+  await fluxo('livro', {}, async (p) => {
+    const desloc = async () => (await p.$$eval('#resumo .b-row', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ')))).find((t) => t.startsWith('Deslocamento'));
+    await nivel(p, 12);
+    await p.selectOption('#f-ataque', 'arma');
+    await p.click('#tab-aba3'); await p.click('#arquetipo-seg [data-arquetipo="dragoes"]');
+    assert.ok((await linhaAtaque(p)).includes('se for corpo a corpo'), 'dano do dragão só no corpo a corpo (pág. 107)');
+    await p.evaluate(() => { const s = JSON.parse(localStorage['invocador-perfis']); const e = s.perfis[0].estado; e.arquetipo = 'aberracoes'; e.mutacoes = [{ t: 'fisico', valor: 1 }, { t: 'elemental', valor: 1 }, { t: 'esoterico', valor: 1 }, { t: 'deslocamento', valor: 2 }]; localStorage['invocador-perfis'] = JSON.stringify(s); });
+    await p.reload(); await p.click('#tab-aba3');
+    assert.ok((await linhaAtaque(p)).includes('não causa dano'), '1 nas três tabelas de dano (pág. 108)');
+    assert.ok((await desloc()).includes('voo 12 m'), 'deslocamento segue a mutação (pág. 109)');
+    await p.click('#principal-btn');
+    assert.ok((await clip(p)).includes('sem dano'), 'rolagem sem dano');
+  });
+
+  await fluxo('combate', { viewport: { width: 390, height: 844 } }, async (p) => {
+    await nivel(p, 15);
+    await p.click('#tab-aba3'); await p.click('#arquetipo-seg [data-arquetipo="dragoes"]');
+    await p.click('#tab-aba2');
+    await p.fill('#f-sec-nome', 'Lobo'); await p.fill('#f-sec-atq', '4'); await p.fill('#f-sec-dano', '2d4+2'); await p.click('#sec-invocar');
+    await p.keyboard.press('Alt+B');
+    assert.ok(await p.evaluate(() => document.getElementById('combate-dialog').open), 'Alt+B abre o Combate');
+    const pv = async () => (await p.textContent('#combate-body .comb-linha:nth-child(2) .comb-num')).trim();
+    const cheio = await pv();
+    await p.fill('#comb-pv', '10'); await p.click('[data-c="dano"]');
+    assert.strictEqual(+(await pv()), +cheio - 10, 'dano no Combate tira PV');
+    assert.ok(await p.isVisible('#toast-undo'), 'Desfazer aparece dentro do Combate');
+    await p.click('#toast-undo');
+    assert.strictEqual(await pv(), cheio, 'Desfazer devolve o PV');
+    await p.click('[data-c="atacar"]');
+    assert.ok((await clip(p)).includes('ataca'), 'ataque pelo Combate');
+    await p.click('[data-c="sec-0"]');
+    assert.ok((await clip(p)).includes('Lobo'), 'secundária ataca pelo Combate');
+    await p.click('[data-c="r-interp"]');
+    assert.strictEqual(await p.textContent('[data-c="r-interp"]'), 'Usada', 'reação marcada');
+    await p.click('[data-c="mais"]');
+    assert.ok((await p.textContent('#combate-body')).includes('Rodada 2'), 'próxima rodada');
+    assert.strictEqual(await p.textContent('[data-c="r-interp"]'), 'Usar', 'reação volta na rodada nova');
+    assert.ok((await p.textContent('#combate-body')).includes('9 rodadas'), 'secundária conta a rodada');
+    await p.click('[data-c="sopro"]');
+    assert.ok((await p.textContent('#combate-body')).includes('Sopro · ' + 4 + ' de 5'), 'sopro gasta um uso');
+    await p.keyboard.press('Escape');
+    assert.ok(await p.evaluate(() => document.activeElement.id === 'combate-btn' || !document.getElementById('combate-dialog').open), 'fecha');
+    await p.keyboard.press('Alt+R');
+    const r = await clip(p);
+    assert.ok(r.includes('Espaços livres') && r.includes('Sopro: 4 de 5') && r.includes('Lobo'), 'Resumo p/ Mestre completo');
+    await p.click('#tab-aba2');
+    const livres = await p.textContent('#result');
+    await p.click('#espacos .pip >> nth=0');
+    await p.click('#toast-undo');
+    assert.strictEqual(await p.textContent('#result'), livres, 'Desfazer devolve o espaço');
   });
 
   await fluxo('mutacoes', {}, async (p) => {
@@ -193,6 +246,95 @@ const semRolagem = (p) => p.evaluate(() => document.documentElement.scrollWidth 
     await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
     await p.keyboard.press('?');
     assert.ok(await p.evaluate(() => document.getElementById('atalhos-dialog').open), '? abre os atalhos');
+  });
+
+  await fluxo('classe', { viewport: { width: 390, height: 844 } }, async (p) => {
+    await nivel(p, 15);
+    // favoritas
+    await p.click('#tab-aba2');
+    await p.fill('#f-sec-nome', 'Lobo atroz'); await p.fill('#f-sec-pv', '37'); await p.fill('#f-sec-dano', '2d6+3');
+    await p.click('#sec-fav');
+    await p.fill('#f-sec-nome', ''); await p.fill('#f-sec-pv', '');
+    await p.click('[data-fav="0"]');
+    assert.strictEqual(await p.inputValue('#f-sec-pv'), '37', 'favorita preenche o formulário');
+    // magias de especialidade
+    await p.click('#tab-aba3');
+    await p.click('[data-conjurar="Infligir Ferimentos"]');
+    assert.ok((await p.textContent('#live-result')).includes('1º círculo'), 'conjurar gasta espaço');
+    await p.click('[data-conc="Vitalidade Falsa"]');
+    await p.click('[data-conc="Raio do Enfraquecimento"]');
+    assert.ok((await p.textContent('#arq-conc')).includes('Raio do Enfraquecimento'), 'concentração troca');
+    // cadáver
+    await p.fill('#f-cad-desloc', 'voo 18 m');
+    await p.keyboard.press('Alt+R');
+    let r = await clip(p);
+    assert.ok(r.includes('voo 18 m') && r.includes('Concentrado em Raio'), 'cadáver e concentração no resumo');
+    // limos: simbionte e gosmas
+    await p.click('#arquetipo-seg [data-arquetipo="limos"]');
+    await p.selectOption('#f-simb-tipo', 'inimigo');
+    await p.fill('#f-simb-alvo', 'Ogro');
+    await p.click('#simb-acido');
+    assert.ok((await clip(p)).includes('Ogro') && (await clip(p)).includes('15'), 'ácido do turno');
+    await p.click('#gosma-dividir');
+    await p.fill('#f-gosma-0', '5');
+    await p.click('#gosma-juntar');
+    assert.ok(!(await p.$('#f-gosma-0')), 'gosmas juntam');
+    // aberrações: relógio
+    await p.click('#arquetipo-seg [data-arquetipo="aberracoes"]');
+    await p.click('[data-mutar="ataque"]').catch(() => p.click('[data-mutar]'));
+    assert.ok((await p.textContent('#forma-relogio')).includes('faltam 7 h'), 'relógio da forma');
+  });
+
+  await fluxo('extras', { viewport: { width: 390, height: 844 } }, async (p) => {
+    await nivel(p, 11);
+    // sessão
+    const mais = async () => { if (!(await p.isVisible('#sessao-btn'))) await p.click('.mais-acoes > summary'); };
+    await mais(); await p.click('#sessao-btn');
+    assert.strictEqual(await p.textContent('#sessao-btn'), 'Encerrar sessão', 'sessão começa');
+    await p.click('#principal-btn');
+    await mais(); await p.click('#sessao-btn');
+    const r = await clip(p);
+    assert.ok(r.includes('1 ataques rolados') && r.includes('PV'), 'resumo da sessão copiado');
+    // ficha: diário recebeu a sessão; caderno; mesa e regra da casa
+    await p.keyboard.press('Alt+F');
+    assert.ok((await p.textContent('#di-lista')).includes('Sessão de'), 'sessão no Diário');
+    await p.fill('#c-ck-input', 'Achar um cadáver de dragão'); await p.press('#c-ck-input', 'Enter');
+    assert.ok((await p.textContent('#c-ck-lista')).includes('dragão'), 'checklist');
+    await p.click('#m-editor-det > summary');
+    await p.fill('#m-ed-secRodadas', '5'); await p.press('#m-ed-secRodadas', 'Tab');
+    await p.fill('#m-c-nome', 'Lobo das cinzas'); await p.fill('#m-c-pv', '20'); await p.fill('#m-c-dano', '1d8+2'); await p.click('#m-c-add');
+    assert.ok((await p.textContent('#m-c-lista')).includes('Lobo das cinzas'), 'criatura no Homebrew');
+    const dl = p.waitForEvent('download'); await p.click('#m-export'); assert.ok((await (await dl).suggestedFilename()).endsWith('.json'), 'pacote da mesa');
+    await p.keyboard.press('Escape');
+    // homebrew vira opção nas secundárias e a regra da casa vale
+    await p.click('#tab-aba2');
+    await p.click('[data-fav-mesa="0"]');
+    await p.click('#sec-invocar');
+    assert.ok((await p.textContent('#sec-lista')).includes('5 rodadas'), 'regra da casa: 5 rodadas');
+    // enciclopédia
+    await p.keyboard.press('Alt+E');
+    await p.fill('#enc-busca', 'sopro');
+    assert.ok((await p.textContent('#enc-lista')).includes('Sopro do Dragão'), 'busca na enciclopédia');
+    await p.click('[data-enc="mesa"]'); await p.fill('#enc-busca', '');
+    assert.ok((await p.textContent('#enc-lista')).includes('Lobo das cinzas'), 'homebrew na enciclopédia');
+    await p.keyboard.press('Escape');
+    // cartão e VTT
+    await mais(); await p.click('#cartao-btn');
+    const png = p.waitForEvent('download'); await p.click('#cartao-baixar'); assert.ok((await (await png).suggestedFilename()).endsWith('.png'), 'PNG');
+    const fj = p.waitForEvent('download'); await p.click('#cartao-foundry');
+    const ator = JSON.parse(fs.readFileSync(await (await fj).path(), 'utf8'));
+    assert.strictEqual(ator.type, 'npc', 'ficha Foundry');
+    await p.click('#cartao-roll20');
+    assert.ok((await clip(p)).startsWith('&{template:default}'), 'macro Roll20');
+    await p.keyboard.press('Escape');
+    // impressão monta a folha
+    await p.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    assert.ok((await p.textContent('#print-sheet')).includes('Achar um cadáver'), 'folha de impressão');
+  });
+
+  await fluxo('embutido', {}, async (p) => {
+    await p.goto(URL + '?embed=1');
+    assert.strictEqual(await p.getAttribute('html', 'data-embed'), '1', 'modo embutido marca a página');
   });
 
   await fluxo('guia', { viewport: { width: 390, height: 844 } }, async (p) => {

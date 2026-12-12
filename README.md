@@ -16,6 +16,12 @@ Todo dado da página tem um botão Rolar e um campo para digitar o que saiu na m
 
 A Ficha (Alt+F) guarda vários Invocadores no mesmo navegador, cada um com o próprio arquétipo e a Carteira em PO, PP e PC. O botão Armadura sob medida cobra o dobro do preço, como manda o livro. O backup baixa um `.json` com todos eles, o link manda uma cópia de um Invocador para outra pessoa, e a Ponte leva e traz a Carteira no mesmo pacote `bancada-pacote-v1` das outras calculadoras. O Ctrl+K acha qualquer ação pelo nome, e o botão Guia mostra em seis prints onde fica cada coisa.
 
+Na mesa, o Combate (Alt+B) junta numa janela a rodada, o PV com dano e cura, o ataque, as reações, as secundárias e o que o arquétipo gasta. Gastou um espaço ou tirou PV sem querer? O aviso embaixo da tela tem Desfazer por alguns segundos. O Resumo p/ Mestre (Alt+R) copia o estado da invocação pronto para colar no Discord.
+
+Cada arquétipo ganhou o que faltava para jogar sem papel do lado. As magias de especialidade têm botão de Conjurar, que gasta o menor espaço que serve, e marcação de Concentração. Os Limos dividem em duas gosmas com PV próprio e marcam quem está engolfado pela Armadura Simbionte. As Aberrações contam as 8 horas da forma. Os Mortos-vivos do 11º anotam o que o cadáver tinha. A criatura que você mais usa como secundária fica salva nas favoritas.
+
+O menu Mais tem o Modo Sessão, que no fim copia um resumo do jogo e guarda no Diário, o Cartão e VTT (PNG para o Discord, ficha `.json` para o Foundry e macro para o Roll20), o Imprimir / PDF e a Enciclopédia (Alt+E). Na Ficha ficam o Caderno, o Diário e a Mesa: o Modo Editor muda as regras da casa que o Mestre mexeu, e o Homebrew guarda as criaturas da mesa, que dá para mandar num arquivo para o grupo. Com `?embed=1` no endereço, o Ninho abre dentro do site da Bancada.
+
 ## Como montar o arquivo e rodar os testes
 
 O `build.py` junta os módulos de `src/` no `index.html` único (`data/`, `core/`, `regras/` e `ui/`).

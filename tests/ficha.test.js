@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const SRC = path.join(__dirname, '..', 'src');
 const app = { btoa, atob };
 vm.createContext(app);
-for (const f of ['core/util.js', 'regras/estado.js', 'regras/ficha.js']) {
+for (const f of ['core/util.js', 'regras/estado.js', 'regras/ficha.js', 'regras/mesas.js']) {
   vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), app, { filename: f });
 }
 const r = (src) => { const v = vm.runInContext(src, app); return v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; };
@@ -55,4 +55,19 @@ test('estado antigo ganha os campos novos', () => {
   assert.equal(e.inv.attrs.con, 14);
   assert.equal(e.arquetipo, 'mortos');
   assert.deepEqual(e.carteira, { po: 0, pp: 0, pc: 0 });
+});
+
+test('mesa: criaturas e regras da casa limpas do que vem de fora', () => {
+  const c = r(`sanitizarCriatura({ nome: '<b>Lobo</b> atroz', pv: '37', atq: 99, dano: '2d6 + 3', des: 'x' })`);
+  assert.deepEqual(c, { nome: 'bLobo/b atroz', nd: '', pv: 37, atq: 30, dano: '2d6+3', des: '' });
+  assert.equal(r(`sanitizarCriatura({ nome: '  ' })`), null);
+  assert.equal(r(`sanitizarCriatura({ nome: 'Urso', dano: 'garra' }).dano`), '');
+  assert.deepEqual(r(`sanitizarEditor({ secRodadas: 0, servosMax: '3', curaDado: 7, formaHoras: 'abc' })`), { secRodadas: 1, servosMax: 3, soproUsos: 0, formaHoras: 8, curaDado: 10 });
+});
+
+test('Pacote da Mesa vai e volta com id novo', () => {
+  const m = r(`(function () { var m = mesaVazia('Quinta'); m.criaturas.push({ nome: 'Urso', pv: 34, atq: 6, dano: '2d8+4', des: 0, nd: '1' }); m.editor.secRodadas = 20; var p = lerPacoteMesa(JSON.parse(JSON.stringify(montarPacoteMesa(m)))); return { ok: p.ok, nome: p.mesa.nome, n: p.mesa.criaturas.length, rod: p.mesa.editor.secRodadas, novo: p.mesa.id !== m.id }; })()`);
+  assert.deepEqual(m, { ok: true, nome: 'Quinta', n: 1, rod: 20, novo: true });
+  assert.equal(r(`lerPacoteMesa({ tipo: 'outro' }).ok`), false);
+  assert.equal(r(`lerMesas(null).mesas.length`), 1);
 });

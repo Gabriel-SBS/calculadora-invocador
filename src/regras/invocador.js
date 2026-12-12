@@ -58,16 +58,18 @@
     var n = nivelValido(o.nivel), prof = proficiencia(n), mod = o.mod || 0, truque = o.tipo === 'truque';
     var dado = o.tipo === 'natural' ? ['1d6', '1d8', '1d10'][Math.min(3, Math.max(1, o.vezes || 1)) - 1]
       : o.tipo === 'arma' ? (o.dadoArma || '1d8') : null;
+    if (o.semDano) dado = null;
     var mt = truque && /^(\d+)d(\d+)$/.exec(String(o.dadoTruque || '').replace(/\s/g, ''));
     if (mt) dado = (mt[1] * truqueMult(n)) + 'd' + mt[2];
-    var fixo = (truque ? 0 : mod) + (o.bonusDano || 0), d10 = (!truque && n >= 10 ? 1 : 0) + (o.extraD10 || 0);
+    var fixo = o.semDano ? 0 : (truque ? 0 : mod) + (o.bonusDano || 0), d10 = o.semDano ? 0 : (!truque && n >= 10 ? 1 : 0) + (o.extraD10 || 0);
     return {
       acerto: prof + mod,
       dano: dado ? dado + (fixo ? (fixo < 0 ? ' − ' : ' + ') + Math.abs(fixo) : '') + (d10 ? ' + ' + d10 + 'd10' : '') : null,
       // Ataque Extra vale para a ação de Ataque; o truque é uma magia
       ataques: o.semAtaque ? 0 : truque ? 1 : o.tresAtaques ? 3 : n >= 5 ? 2 : 1,
       magico: !truque && n >= 10,
-      tipoDano: o.tipoDano || null
+      tipoDano: o.semDano ? null : o.tipoDano || null,
+      semDano: !!o.semDano
     };
   }
 
@@ -114,6 +116,12 @@
     });
     return out;
   }
+  // 1 nas três tabelas de dano: a invocação não consegue causar dano (pág. 108)
+  function semDanoMutacao(lista) {
+    var um = {};
+    (lista || []).forEach(function (m) { if (MUT_DANO[m.t] && m.valor === 1) um[m.t] = 1; });
+    return Object.keys(um).length === 3;
+  }
   // Dano Versátil: +1 por giro de 2 a 6 que ainda vale
   function danoVersatil(lista) { return mutacoesAtivas(lista).filter(function (m) { return MUT_DANO[m.t]; }).length; }
 
@@ -124,7 +132,7 @@
   function dividirGosma(pv) { pv = Math.floor(Number(pv) || 0); return pv >= 10 ? [Math.floor(pv / 2), Math.floor(pv / 2)] : null; }
 
   // Mortos-vivos: servos ao mesmo tempo; passando do limite, cai o mais antigo
-  function servosMax(n) { return proficiencia(n); }
+  function servosMax(n) { var c = typeof regraCasa === 'function' ? regraCasa('servosMax') : 0; return c || proficiencia(n); }
   function adicionarServo(lista, servo, n) {
     var out = (lista || []).concat([servo]);
     while (out.length > servosMax(n)) out.shift();

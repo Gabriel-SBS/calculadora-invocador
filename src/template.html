@@ -45,7 +45,7 @@
         <button type="button" class="nov-btn" id="novidades-btn" title="Ver o que mudou em cada versão">
           <span class="nov-dot" aria-hidden="true"></span>
           <span>Novidades</span>
-          <span class="nov-btn-ver" id="novidades-ver">v0.7</span>
+          <span class="nov-btn-ver" id="novidades-ver">v0.10</span>
         </button>
         <button type="button" class="nov-btn tut-btn" id="tutorial-btn" title="Guia com prints mostrando onde fica cada função">
           <span>Guia</span>
@@ -98,7 +98,10 @@
       </span>
       <svg class="pers-pill-seta" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <button type="button" class="btn-ghost btn-strong" id="ficha-btn" title="Ficha (Alt+F): Invocadores, Carteira, backup e Ponte">Ficha <span class="ficha-btn-ouro" id="f-carteira">0 PO</span></button>
+    <span class="inv-barra-acoes">
+      <button type="button" class="btn-ghost" id="combate-btn" title="Combate (Alt+B): rodada, PV, ataque, reações e secundárias numa janela só">Combate</button>
+      <button type="button" class="btn-ghost btn-strong" id="ficha-btn" title="Ficha (Alt+F): Invocadores, Carteira, backup e Ponte">Ficha <span class="ficha-btn-ouro" id="f-carteira">0 PO</span></button>
+    </span>
   </section>
 
   <main class="conteudo" id="conteudo">
@@ -198,7 +201,7 @@
         </div>
       </div>
       <div class="field-group" id="bloco-descanso" hidden>
-        <label for="f-cura-min">Minutos longe (cura 1d10 por minuto)</label>
+        <label for="f-cura-min">Minutos longe (cura <span id="cura-dado">1d10</span> por minuto)</label>
         <div class="ramos-mesa-linha">
           <input id="f-cura-min" type="number" min="1" max="60" step="1" inputmode="numeric" value="1" />
           <input id="f-cura-rol" type="number" min="1" step="1" inputmode="numeric" placeholder="cura" aria-label="Cura que saiu" data-dados="1d10" />
@@ -281,6 +284,7 @@
         </div>
       </header>
       <div id="sec-form">
+        <div class="ramos-mesa-linha sec-favs" id="sec-favs"></div>
         <div class="inv-linha">
           <div class="field-group">
             <label for="f-sec-circulo">Espaço gasto</label>
@@ -314,6 +318,7 @@
         <div class="ramos-mesa-linha">
           <button type="button" class="btn-ghost btn-strong" id="sec-invocar">Invocar (gasta o espaço)</button>
           <button type="button" class="btn-ghost" id="sec-rodada">Passar uma rodada</button>
+          <button type="button" class="btn-ghost" id="sec-fav">Guardar como favorita</button>
         </div>
       </div>
       <div class="breakdown" id="sec-lista"></div>
@@ -354,7 +359,10 @@
           <p>Sempre preparadas e não contam no limite</p>
         </div>
       </header>
-      <div class="result-props" id="arq-magias"></div>
+      <div class="field-group" id="arq-conc-bloco">
+        <p class="field-hint" id="arq-conc" role="status"></p>
+      </div>
+      <div class="breakdown" id="arq-magias"></div>
     </section>
   </section>
   </main>
@@ -371,7 +379,11 @@
       <details class="mais-acoes">
         <summary class="btn-ghost">Mais <svg class="ico mais-seta" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="mais-menu" role="group" aria-label="Mais ações">
-          <button type="button" class="btn-ghost" id="copiar-btn">Copiar resumo</button>
+          <button type="button" class="btn-ghost" id="copiar-btn">Resumo p/ Mestre</button>
+          <button type="button" class="btn-ghost" id="sessao-btn">Iniciar sessão</button>
+          <button type="button" class="btn-ghost" id="cartao-btn">Cartão e VTT</button>
+          <button type="button" class="btn-ghost" id="print-btn">Imprimir / PDF</button>
+          <button type="button" class="btn-ghost" id="enc-btn">Enciclopédia</button>
           <button type="button" class="btn-ghost" id="descanso-btn">Descanso longo</button>
           <button type="button" class="btn-ghost" id="limpar-btn">Começar do zero</button>
         </div>
@@ -391,6 +403,23 @@
   </footer>
 </div>
 
+<dialog class="nov-dialog" id="combate-dialog" aria-labelledby="combate-title">
+  <div class="nov-card">
+    <header class="nov-head">
+      <div>
+        <h2 id="combate-title">Combate</h2>
+        <p class="nov-sub">Rodada, PV, ataque, reações e secundárias (Alt+B)</p>
+      </div>
+      <button type="button" class="nov-close" id="combate-close" aria-label="Fechar combate" title="Fechar combate">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="nov-body">
+      <div id="combate-body"></div>
+      <p class="field-hint" id="combate-aviso" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</dialog>
 <dialog class="nov-dialog tutorial-dialog" id="tutorial-dialog" aria-labelledby="tutorial-title">
   <div class="nov-card">
     <header class="nov-head">
@@ -422,12 +451,65 @@
     </div>
   </div>
 </dialog>
+<dialog class="nov-dialog" id="cartao-dialog" aria-labelledby="cartao-title">
+  <div class="nov-card">
+    <header class="nov-head">
+      <div>
+        <h2 id="cartao-title">Cartão e VTT</h2>
+        <p class="nov-sub">A invocação num cartão PNG, ou como ficha para o Foundry e macro para o Roll20</p>
+      </div>
+      <button type="button" class="nov-close" id="cartao-close" aria-label="Fechar cartão" title="Fechar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </header>
+    <div class="nov-body">
+      <div class="ramos-mesa-linha" id="cartao-cores" role="group" aria-label="Cor de destaque">
+        <span class="field-hint">Destaque:</span>
+        <button type="button" class="cartao-cor-btn" data-cartao-cor="" style="--c:var(--accent)" aria-label="Cor do arquétipo" aria-pressed="true"></button>
+        <button type="button" class="cartao-cor-btn" data-cartao-cor="#b23a48" style="--c:#b23a48" aria-label="Carmim" aria-pressed="false"></button>
+        <button type="button" class="cartao-cor-btn" data-cartao-cor="#c07a1a" style="--c:#c07a1a" aria-label="Dourado" aria-pressed="false"></button>
+        <button type="button" class="cartao-cor-btn" data-cartao-cor="#2c8c8c" style="--c:#2c8c8c" aria-label="Verde-água" aria-pressed="false"></button>
+      </div>
+      <div class="ramos-mesa-linha"><input id="cartao-sub" type="text" maxlength="50" placeholder="Assinatura opcional no rodapé (ex.: Lia · Mesa do Norte)" autocomplete="off" aria-label="Assinatura opcional no rodapé do cartão" /></div>
+      <div class="cartao-preview-wrap"><canvas id="cartao-canvas" width="1080" height="1360" role="img" aria-label="Prévia do cartão da invocação"></canvas></div>
+      <div class="result-actions">
+        <button type="button" class="btn-ghost btn-strong" id="cartao-baixar">Baixar PNG</button>
+        <button type="button" class="btn-ghost" id="cartao-copiar">Copiar imagem</button>
+        <button type="button" class="btn-ghost" id="cartao-foundry">Ficha Foundry (.json)</button>
+        <button type="button" class="btn-ghost" id="cartao-roll20">Macro Roll20</button>
+      </div>
+      <p class="field-hint" id="cartao-aviso" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</dialog>
+<dialog class="nov-dialog" id="enc-dialog" aria-labelledby="enc-title">
+  <div class="nov-card">
+    <header class="nov-head">
+      <div>
+        <h2 id="enc-title">Enciclopédia</h2>
+        <p class="nov-sub">O capítulo do Invocador e o Homebrew da mesa (Alt+E)</p>
+      </div>
+      <button type="button" class="nov-close" id="enc-close" aria-label="Fechar enciclopédia" title="Fechar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </header>
+    <div class="nov-body">
+      <div class="ramos-mesa-linha"><input id="enc-busca" type="search" placeholder="Ex.: sopro, ácido, voo, Praga" autocomplete="off" aria-label="Buscar na Enciclopédia" /></div>
+      <div class="lucro-presets" id="enc-filtro" role="radiogroup" aria-label="Categoria">
+        <button type="button" class="btn-chip active" data-enc="todas" role="radio" aria-checked="true">Tudo</button>
+        <button type="button" class="btn-chip" data-enc="carac" role="radio" aria-checked="false">Características</button>
+        <button type="button" class="btn-chip" data-enc="magia" role="radio" aria-checked="false">Magias</button>
+        <button type="button" class="btn-chip" data-enc="mutacao" role="radio" aria-checked="false">Mutações</button>
+        <button type="button" class="btn-chip" data-enc="mesa" role="radio" aria-checked="false">Homebrew</button>
+      </div>
+      <p class="field-hint" id="enc-count" role="status" aria-live="polite"></p>
+      <ul class="enc-lista" id="enc-lista" tabindex="0" aria-label="Resultados da Enciclopédia"></ul>
+    </div>
+  </div>
+</dialog>
+<div class="print-sheet" id="print-sheet" aria-hidden="true"></div>
 <dialog class="nov-dialog ficha-dialog" id="ficha-dialog" aria-labelledby="ficha-title">
   <div class="nov-card">
     <header class="nov-head">
       <div>
         <h2 id="ficha-title">Ficha do Invocador</h2>
-        <p class="nov-sub">Invocadores, Carteira, backup e Ponte (Alt+F)</p>
+        <p class="nov-sub">Invocadores, Carteira, Caderno, Diário, Mesa e backup (Alt+F)</p>
       </div>
       <button type="button" class="nov-close" id="ficha-close" aria-label="Fechar ficha" title="Fechar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </header>
@@ -459,6 +541,70 @@
           </div>
           <p class="field-hint" id="c-msg">Para a armadura, digite o preço normal da armadura: o app cobra o dobro.</p>
         </div>
+      </section>
+      <section class="ficha-bloco" id="ficha-caderno" aria-labelledby="fca-t">
+        <h3 id="fca-t">Caderno <span class="field-hint" id="c-count"></span></h3>
+        <div class="notas-toolbar" id="c-toolbar" role="toolbar" aria-label="Formatação das anotações">
+          <button type="button" class="notas-fmt-btn" data-nota-fmt="bold" title="Negrito (Ctrl+B)"><strong>B</strong></button>
+          <button type="button" class="notas-fmt-btn" data-nota-fmt="italic" title="Itálico (Ctrl+I)"><em>I</em></button>
+          <button type="button" class="notas-fmt-btn" data-nota-fmt="strike" title="Tachado"><s>S</s></button>
+          <span class="notas-toolbar-sep" aria-hidden="true"></span>
+          <button type="button" class="notas-fmt-btn" data-nota-fmt="heading" title="Subtítulo (##)">H</button>
+          <button type="button" class="notas-fmt-btn" data-nota-fmt="ul" title="Lista com tópicos (-)">• Lista</button>
+          <button type="button" class="notas-fmt-btn" data-nota-fmt="ol" title="Lista numerada (1.)">1. Lista</button>
+          <button type="button" class="btn-ghost notas-preview-toggle" id="c-preview-btn" aria-pressed="false">Visualizar</button>
+        </div>
+        <textarea id="c-notas" rows="5" aria-label="Anotações livres" placeholder="Cadáveres bons que ficaram para trás, criaturas que valem uma secundária, o que o Mestre falou...&#10;Dica: use **negrito**, *itálico* e - tópicos."></textarea>
+        <div id="c-preview" class="notas-preview" hidden></div>
+        <div class="ramos-mesa-linha">
+          <input id="c-ck-input" type="text" maxlength="120" placeholder="Novo item no checklist" autocomplete="off" aria-label="Novo item no checklist" />
+          <button type="button" class="btn-ghost" id="c-ck-add">Adicionar</button>
+        </div>
+        <ul class="cad-ck-list" id="c-ck-lista"></ul>
+      </section>
+      <section class="ficha-bloco" id="ficha-diario" aria-labelledby="fdi-t">
+        <h3 id="fdi-t">Diário <span class="field-hint" id="di-count"></span></h3>
+        <p class="field-hint">Encerrar a sessão já registra aqui o resumo dela.</p>
+        <div class="ramos-mesa-linha">
+          <input id="di-titulo" type="text" maxlength="120" placeholder="Título (ex.: Sessão 12, a cripta)" autocomplete="off" aria-label="Título do registro" />
+          <input id="di-notas" type="text" maxlength="2000" placeholder="Nota curta (opcional)" autocomplete="off" aria-label="Nota do registro" />
+          <button type="button" class="btn-ghost" id="di-add">Registrar</button>
+        </div>
+        <ul class="cad-ck-list" id="di-lista"></ul>
+      </section>
+      <section class="ficha-bloco" id="ficha-mesa" aria-labelledby="fm-t">
+        <h3 id="fm-t">Mesa, Regras da Casa e Homebrew</h3>
+        <p class="field-hint">Vale para todos os Invocadores deste navegador. O Modo Editor muda os números que o Mestre mexeu; o Homebrew guarda criaturas da mesa para as secundárias.</p>
+        <div class="inv-linha">
+          <div class="field-group"><label for="m-sel">Mesa</label><select id="m-sel"></select></div>
+          <div class="field-group"><label for="m-nome">Nome da mesa</label><input id="m-nome" type="text" maxlength="40" autocomplete="off" /></div>
+        </div>
+        <div class="ramos-mesa-linha">
+          <button type="button" class="btn-ghost" id="m-nova">Nova mesa</button>
+          <button type="button" class="btn-ghost" id="m-excluir">Excluir esta mesa</button>
+        </div>
+        <details class="explain" id="m-editor-det">
+          <summary>Modo Editor (regras da casa)</summary>
+          <div class="inv-linha" id="m-editor"></div>
+          <button type="button" class="btn-reset" id="m-editor-padrao">voltar às regras do livro</button>
+        </details>
+        <h3 class="sub-titulo">Criaturas da mesa <span class="field-hint" id="m-count"></span></h3>
+        <div class="inv-linha">
+          <div class="field-group"><label for="m-c-nome">Nome</label><input id="m-c-nome" type="text" maxlength="40" autocomplete="off" placeholder="Lobo das cinzas" /></div>
+          <div class="field-group"><label for="m-c-nd">ND</label><input id="m-c-nd" type="text" maxlength="6" autocomplete="off" placeholder="1" /></div>
+          <div class="field-group"><label for="m-c-pv">PV</label><input id="m-c-pv" type="number" min="1" step="1" inputmode="numeric" /></div>
+          <div class="field-group"><label for="m-c-atq">Ataque</label><input id="m-c-atq" type="number" min="-5" max="20" step="1" inputmode="numeric" /></div>
+          <div class="field-group"><label for="m-c-dano">Dano</label><input id="m-c-dano" type="text" maxlength="20" autocomplete="off" placeholder="1d8+2" /></div>
+          <div class="field-group"><label for="m-c-des">Iniciativa</label><input id="m-c-des" type="number" min="-5" max="10" step="1" inputmode="numeric" /></div>
+        </div>
+        <button type="button" class="btn-ghost" id="m-c-add">Adicionar criatura</button>
+        <ul class="cad-ck-list" id="m-c-lista"></ul>
+        <div class="ramos-mesa-linha">
+          <button type="button" class="btn-ghost" id="m-export">Exportar pacote da mesa</button>
+          <button type="button" class="btn-ghost" id="m-import">Importar pacote da mesa</button>
+        </div>
+        <input type="file" id="m-file" accept=".json,application/json" hidden>
+        <p class="field-hint" id="m-msg" role="status"></p>
       </section>
       <section class="ficha-bloco" aria-labelledby="fb-t">
         <h3 id="fb-t">Guardar e levar</h3>
@@ -503,7 +649,9 @@
         <div class="diag-row"><span>Abrir a Ficha do Invocador</span><strong>Alt + F</strong></div>
         <div class="diag-row"><span>Trocar de Invocador</span><strong>Alt + P</strong></div>
         <div class="diag-row"><span>Carteira</span><strong>Alt + C</strong></div>
-        <div class="diag-row"><span>Copiar o resumo</span><strong>Alt + R</strong></div>
+        <div class="diag-row"><span>Combate</span><strong>Alt + B</strong></div>
+        <div class="diag-row"><span>Resumo p/ Mestre</span><strong>Alt + R</strong></div>
+        <div class="diag-row"><span>Enciclopédia</span><strong>Alt + E</strong></div>
         <div class="diag-row"><span>Buscar ação</span><strong>Ctrl + K</strong></div>
         <div class="diag-row"><span>Abrir esta janela de atalhos</span><strong>?</strong></div>
         <div class="diag-row"><span>Fechar janela ou menu aberto</span><strong>Esc</strong></div>
@@ -529,9 +677,9 @@
 </dialog>
 
 <p class="sr-only" id="live-result" aria-live="polite"></p>
-<div class="toast" id="toast" role="status" popover="manual" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite">
   <span id="toast-msg"></span>
-  <button type="button" class="toast-btn" id="toast-undo" hidden></button>
+  <button type="button" class="toast-btn" id="toast-undo">Desfazer</button>
 </div>
 
 <dialog class="nov-dialog" id="novidades-dialog" aria-labelledby="novidades-title">

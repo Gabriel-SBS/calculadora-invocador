@@ -1,7 +1,41 @@
   // "O que tem de novo". Nova versão: um objeto no topo da lista e NOVIDADES_VERSAO atualizado.
-  var NOVIDADES_VERSAO = 'v0.7';
+  var NOVIDADES_VERSAO = 'v0.10';
 
   var NOVIDADES = [
+    {
+      versao: 'v0.10',
+      titulo: 'Caderno, Sessão, Cartão e Mesa',
+      novo: [
+        'Modo Sessão no menu Mais: inicie no começo do jogo e encerre no fim. O resumo do que aconteceu vai copiado para o Discord e fica guardado no Diário.',
+        'Caderno com negrito, listas e checklist, e um Diário com data, os dois na Ficha.',
+        'Cartão e VTT: a invocação num PNG para o Discord, uma ficha .json para importar no Foundry e uma macro para o Roll20.',
+        'Imprimir / PDF monta uma folha limpa com a invocação, as favoritas, o Caderno e o Diário.',
+        'Enciclopédia (Alt+E) com as características, as magias de especialidade, as tabelas de mutação, os dragões e as criaturas da mesa.',
+        'Mesa na Ficha: o Modo Editor muda as regras da casa (duração das secundárias, servos, usos do sopro, horas da forma, dado de cura) e o Homebrew guarda criaturas da mesa, que viram atalho nas secundárias. Dá para mandar a mesa num arquivo para o grupo.',
+        'Modo Embutido (?embed=1) para abrir o Ninho dentro do site da Bancada.'
+      ]
+    },
+    {
+      versao: 'v0.9',
+      titulo: 'Favoritas, gosmas e magias de especialidade',
+      novo: [
+        'Secundárias favoritas: guarde o lobo de sempre e preencha o formulário com um toque.',
+        'Magias de especialidade com Conjurar (gasta o menor espaço que serve, com Desfazer) e marcação de Concentração, que aparece no resumo e no Combate.',
+        'Limos: a Forma Estranha divide o limo em duas gosmas, cada uma com seu PV, e junta de novo. A Armadura Simbionte marca quem está engolfado e copia o ácido do turno.',
+        'Aberrações: o relógio da forma conta as 8 horas desde a primeira mutação e avisa quando dá para rolar outra.',
+        'Mortos-vivos no 11º: deslocamentos, sentidos, resistências e danos do cadáver vão para o resumo e para o Combate.'
+      ]
+    },
+    {
+      versao: 'v0.8',
+      titulo: 'Combate, Desfazer e Resumo p/ Mestre',
+      novo: [
+        'Combate (Alt+B), ao lado da Ficha: rodada, PV com dano e cura, ataque, reações, secundárias, sopro, asas e servos numa janela só. Próxima rodada conta o minuto das secundárias e devolve as reações.',
+        'Desfazer: tirou PV, gastou um espaço, invocou, rolou mutação ou descansou sem querer? O aviso embaixo da tela tem Desfazer por 8 segundos.',
+        'O antigo Copiar resumo virou Resumo p/ Mestre (Alt+R), com testes, perícias, reações, espaços livres, secundárias em campo e o que o arquétipo já gastou.',
+        'Conferido com o livro: com 1 nas três tabelas de dano a Aberração não causa dano, o deslocamento segue a mutação e o dano do dragão vale só no corpo a corpo.'
+      ]
+    },
     {
       versao: 'v0.7',
       titulo: 'Ajustes para o celular',

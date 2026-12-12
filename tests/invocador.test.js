@@ -117,3 +117,10 @@ test('Mortos-vivos: o servo mais antigo cai ao passar do limite', () => {
   const l = r("adicionarServo(adicionarServo(adicionarServo([], 'a', 1), 'b', 1), 'c', 1)");
   assert.deepEqual(l, ['b', 'c']);
 });
+
+test('1 nas três tabelas de dano: sem dano (pág. 108)', () => {
+  assert.equal(r(`semDanoMutacao([{t:'fisico',valor:1},{t:'elemental',valor:1}])`), false);
+  assert.equal(r(`semDanoMutacao([{t:'fisico',valor:1},{t:'elemental',valor:1},{t:'esoterico',valor:1}])`), true);
+  const a = r(`ataqueInvocacao({nivel:12,tipo:'natural',vezes:1,mod:3,semDano:true})`);
+  assert.equal(a.dano, null); assert.equal(a.semDano, true); assert.equal(a.ataques, 2);
+});

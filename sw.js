@@ -1,4 +1,4 @@
-const CACHE = 'invocador-v0-7';
+const CACHE = 'invocador-v0-10';
 const PAGINA = './index.html';
 const GUIA = ['01-invocacao', '02-mesa', '03-magias', '04-especialidade', '05-ficha', '06-atalhos'].map((n) => './assets/tutorial/' + n + '.jpg');
 const PRECACHE = [PAGINA, './manifest.webmanifest'].concat(GUIA);

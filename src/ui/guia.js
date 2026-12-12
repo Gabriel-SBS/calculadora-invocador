@@ -21,7 +21,7 @@
         texto: 'A Ficha guarda os Invocadores deste navegador, a Carteira (com Armadura sob medida), o backup em .json, o link para mandar a alguém e a Ponte com as outras calculadoras.', acao: function () { $('ficha-btn').click(); } },
       { curto: '6. Atalhos', titulo: 'Atalhos e busca', onde: 'Ctrl+K em qualquer lugar e ? para a lista', img: './assets/tutorial/06-atalhos.jpg',
         alt: 'Busca de ações aberta com Ctrl+K',
-        texto: 'Ctrl+K acha qualquer ação pelo nome. As teclas 1 a 3 trocam de aba, Alt+F abre a Ficha, Alt+P troca de Invocador e ? mostra todos os atalhos.', acao: function () { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); } }
+        texto: 'Ctrl+K acha qualquer ação pelo nome. Alt+B abre o Combate, com rodada, PV, ataque, reações e secundárias numa janela só, Alt+R copia o Resumo p/ Mestre e Alt+E abre a Enciclopédia. As teclas 1 a 3 trocam de aba e ? mostra todos os atalhos.', acao: function () { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); } }
     ];
     var dlg = $('tutorial-dialog'), nav = $('tut-nav'), img = $('tut-img'), falha = $('tut-img-fallback');
     if (!dlg) return;

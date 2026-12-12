@@ -24,6 +24,7 @@ APP_PARTS = [
     SRC / "regras" / "estado.js",
     SRC / "regras" / "invocador.js",
     SRC / "regras" / "ficha.js",
+    SRC / "regras" / "mesas.js",
     SRC / "core" / "combo.js",
     SRC / "core" / "campo-moeda.js",
     SRC / "core" / "menu-sel.js",
@@ -32,6 +33,7 @@ APP_PARTS = [
     SRC / "ui" / "ficha.js",
     SRC / "ui" / "guia.js",
     SRC / "ui" / "particulas.js",
+    SRC / "ui" / "extras.js",
     SRC / "core" / "novidades.js",
 ]
 
