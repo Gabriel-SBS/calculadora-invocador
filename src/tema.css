@@ -1,0 +1,326 @@
+  /* Cores e medidas do Ninho. Aba 1 em Palha de ninho; aba 3 muda com o arquétipo.
+     Troque as cores de cada aba aqui; o resto do CSS lê só estas variáveis. */
+  :root {
+    accent-color: var(--accent);
+    /* Cores do tema claro (Aba 1: Palha de ninho) */
+    --bg: #efede6;
+    --surface: #faf9f5;
+    --surface-2: #f4f2ec;
+    --border: #d8d4c5;
+    --border-strong: #c0baa5;
+    --text: #282415;
+    --text-dim: #696249;
+    --accent: #7d6514;
+    --accent-ink: #faf9f4;
+    --danger: #b3261e;
+    --good: #4f7a45;
+    --ember: #b2901c;
+    --ember-hot: #f5e2a3;
+    --tier-d: #6e665d;
+    --tier-c: #8a5826;
+    --tier-b: #48667c;
+    --tier-a: #7a5f06;
+    --tier-s: #7a48b8;
+    --coin-po: #8a5a00;
+    --coin-pp: #546575;
+    --coin-pc: #9e4720;
+    --shadow: 0 1px 2px rgba(43,36,28,.06), 0 4px 14px rgba(43,36,28,.06);
+    --shadow-lift: 0 8px 28px rgba(43,36,28,.18);
+
+    /* Tipografia */
+    --font-display: 'Big Shoulders Display', 'Oswald', 'Arial Narrow', sans-serif;
+    --font-body: 'Work Sans', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Consolas', 'SFMono-Regular', monospace;
+    --fs-xs: 12px;
+    --fs-sm: 13px;
+    --fs-md: 14px;
+    --fs-lg: 16px;
+    --fs-xl: 20px;
+    --fs-2xl: 28px;
+    --fs-3xl: 48px;
+
+    /* Espaço (base 4) */
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 24px;
+    --sp-6: 32px;
+
+    /* Forma */
+    --r-sm: 6px;
+    --r-lg: 12px;
+    --r-pill: 999px;
+    --control-h: 42px;
+
+    /* Movimento */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);      /* entrar/sair, resposta a clique */
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);  /* movimento na tela */
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);   /* gaveta (barra de custo) */
+    --t-press: 160ms;
+    --t-fast: .15s;
+    --t-med: .3s;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #181611;
+      --surface: #24211a;
+      --surface-2: #2f2c23;
+      --border: #494536;
+      --border-strong: #65604d;
+      --text: #efede6;
+      --text-dim: #b5af9b;
+      --accent: #d9bd5c;
+      --accent-ink: #1d190c;
+      --danger: #f2867b;
+      --good: #8fbb83;
+      --tier-d: #a39a90;
+      --tier-c: #cf9a62;
+      --tier-b: #8fb0c8;
+      --tier-a: #e0bc4a;
+      --tier-s: #b48be8;
+      --coin-po: #e6b84c;
+      --coin-pp: #a9b8c9;
+      --coin-pc: #d87a4a;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.28);
+      --shadow-lift: 0 10px 32px rgba(0,0,0,.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #181611;
+    --surface: #24211a;
+    --surface-2: #2f2c23;
+    --border: #494536;
+    --border-strong: #65604d;
+    --text: #efede6;
+    --text-dim: #b5af9b;
+    --accent: #d9bd5c;
+    --accent-ink: #1d190c;
+    --danger: #f2867b;
+    --good: #8fbb83;
+    --tier-d: #a39a90;
+    --tier-c: #cf9a62;
+    --tier-b: #8fb0c8;
+    --tier-a: #e0bc4a;
+    --tier-s: #b48be8;
+    --coin-po: #e6b84c;
+    --coin-pp: #a9b8c9;
+    --coin-pc: #d87a4a;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.28);
+    --shadow-lift: 0 10px 32px rgba(0,0,0,.5);
+  }
+
+  /* Aba 2: Índigo-noite */
+  :root[data-oficina="aba2"] {
+    --bg: #e6e7ef;
+    --surface: #f5f6fa;
+    --surface-2: #ecedf4;
+    --border: #c5c8d8;
+    --border-strong: #a5aac0;
+    --text: #151928;
+    --text-dim: #494f69;
+    --accent: #33438f;
+    --accent-ink: #f4f5fa;
+    --ember: #4358bc;
+    --ember-hot: #a3b1f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-oficina="aba2"]:not([data-theme="light"]) {
+      --bg: #111218;
+      --surface: #1a1b24;
+      --surface-2: #23252f;
+      --border: #363a49;
+      --border-strong: #4d5165;
+      --text: #e6e7ef;
+      --text-dim: #9ba0b5;
+      --accent: #9fb0f2;
+      --accent-ink: #0c0f1d;
+      --ember: #5367c6;
+      --ember-hot: #acb9f6;
+    }
+  }
+  :root[data-oficina="aba2"][data-theme="dark"] {
+    --bg: #111218;
+    --surface: #1a1b24;
+    --surface-2: #23252f;
+    --border: #363a49;
+    --border-strong: #4d5165;
+    --text: #e6e7ef;
+    --text-dim: #9ba0b5;
+    --accent: #9fb0f2;
+    --accent-ink: #0c0f1d;
+    --ember: #5367c6;
+    --ember-hot: #acb9f6;
+  }
+
+  /* Aba 3: cor do arquétipo, tirada das ilustrações do livro (Limos não tem ilustração).
+     Sem arquétipo escolhido, vale a de Mortos-vivos.
+     Ordem importa: claros antes dos escuros para o escuro sempre vencer. */
+  /* Verde necrótico */
+  :root[data-oficina="aba3"] {
+    --bg: #ebefe6;
+    --surface: #f7faf5;
+    --surface-2: #f0f4ec;
+    --border: #cfd8c5;
+    --border-strong: #b3c0a5;
+    --text: #1f2815;
+    --text-dim: #596949;
+    --accent: #4d7920;
+    --accent-ink: #f7faf4;
+    --ember: #6ca92d;
+    --ember-hot: #ccf5a3;
+  }
+  /* Violeta dracônico */
+  :root[data-oficina="aba3"][data-arquetipo="dragoes"] {
+    --bg: #ede6ef;
+    --surface: #f8f5fa;
+    --surface-2: #f1ecf4;
+    --border: #d2c5d8;
+    --border-strong: #b8a5c0;
+    --text: #221528;
+    --text-dim: #604969;
+    --accent: #5c2673;
+    --accent-ink: #f9f4fa;
+    --ember: #8135a1;
+    --ember-hot: #dca3f5;
+  }
+  /* Magenta dos tentáculos */
+  :root[data-oficina="aba3"][data-arquetipo="aberracoes"] {
+    --bg: #efe6ed;
+    --surface: #faf5f8;
+    --surface-2: #f4ecf1;
+    --border: #d8c5d2;
+    --border-strong: #c0a5b8;
+    --text: #281522;
+    --text-dim: #694960;
+    --accent: #79205e;
+    --accent-ink: #faf4f9;
+    --ember: #a92d84;
+    --ember-hot: #f5a3dc;
+  }
+  /* Verde-água ácido */
+  :root[data-oficina="aba3"][data-arquetipo="limos"] {
+    --bg: #e6efed;
+    --surface: #f5faf8;
+    --surface-2: #ecf4f2;
+    --border: #c5d8d3;
+    --border-strong: #a5c0b9;
+    --text: #152823;
+    --text-dim: #496961;
+    --accent: #1f7a63;
+    --accent-ink: #f4faf9;
+    --ember: #2bab8b;
+    --ember-hot: #a3f5e0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-oficina="aba3"]:not([data-theme="light"]) {
+      --bg: #141811;
+      --surface: #1f241a;
+      --surface-2: #292f23;
+      --border: #404936;
+      --border-strong: #59654d;
+      --text: #ebefe6;
+      --text-dim: #a8b59b;
+      --accent: #9edb61;
+      --accent-ink: #141d0c;
+      --ember: #8dc653;
+      --ember-hot: #d2f6ac;
+    }
+  }
+  :root[data-oficina="aba3"][data-theme="dark"] {
+    --bg: #141811;
+    --surface: #1f241a;
+    --surface-2: #292f23;
+    --border: #404936;
+    --border-strong: #59654d;
+    --text: #ebefe6;
+    --text-dim: #a8b59b;
+    --accent: #9edb61;
+    --accent-ink: #141d0c;
+    --ember: #8dc653;
+    --ember-hot: #d2f6ac;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-oficina="aba3"][data-arquetipo="dragoes"]:not([data-theme="light"]) {
+      --bg: #161118;
+      --surface: #211a24;
+      --surface-2: #2b232f;
+      --border: #443649;
+      --border-strong: #5e4d65;
+      --text: #ede6ef;
+      --text-dim: #ae9bb5;
+      --accent: #bf81da;
+      --accent-ink: #180c1d;
+      --ember: #a353c6;
+      --ember-hot: #e0acf6;
+    }
+  }
+  :root[data-oficina="aba3"][data-arquetipo="dragoes"][data-theme="dark"] {
+    --bg: #161118;
+    --surface: #211a24;
+    --surface-2: #2b232f;
+    --border: #443649;
+    --border-strong: #5e4d65;
+    --text: #ede6ef;
+    --text-dim: #ae9bb5;
+    --accent: #bf81da;
+    --accent-ink: #180c1d;
+    --ember: #a353c6;
+    --ember-hot: #e0acf6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-oficina="aba3"][data-arquetipo="aberracoes"]:not([data-theme="light"]) {
+      --bg: #181116;
+      --surface: #241a21;
+      --surface-2: #2f232b;
+      --border: #493644;
+      --border-strong: #654d5e;
+      --text: #efe6ed;
+      --text-dim: #b59bad;
+      --accent: #e17ac2;
+      --accent-ink: #1d0c18;
+      --ember: #c653a3;
+      --ember-hot: #f6ace0;
+    }
+  }
+  :root[data-oficina="aba3"][data-arquetipo="aberracoes"][data-theme="dark"] {
+    --bg: #181116;
+    --surface: #241a21;
+    --surface-2: #2f232b;
+    --border: #493644;
+    --border-strong: #654d5e;
+    --text: #efe6ed;
+    --text-dim: #b59bad;
+    --accent: #e17ac2;
+    --accent-ink: #1d0c18;
+    --ember: #c653a3;
+    --ember-hot: #f6ace0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-oficina="aba3"][data-arquetipo="limos"]:not([data-theme="light"]) {
+      --bg: #111816;
+      --surface: #1a2421;
+      --surface-2: #232f2c;
+      --border: #364944;
+      --border-strong: #4d655f;
+      --text: #e6efed;
+      --text-dim: #9bb5af;
+      --accent: #78e2c8;
+      --accent-ink: #0c1d18;
+      --ember: #53c6a9;
+      --ember-hot: #acf6e3;
+    }
+  }
+  :root[data-oficina="aba3"][data-arquetipo="limos"][data-theme="dark"] {
+    --bg: #111816;
+    --surface: #1a2421;
+    --surface-2: #232f2c;
+    --border: #364944;
+    --border-strong: #4d655f;
+    --text: #e6efed;
+    --text-dim: #9bb5af;
+    --accent: #78e2c8;
+    --accent-ink: #0c1d18;
+    --ember: #53c6a9;
+    --ember-hot: #acf6e3;
+  }

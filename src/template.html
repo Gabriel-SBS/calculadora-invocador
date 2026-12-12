@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="pt-BR" data-tema-key="invocador-tema">
+<head>
+<meta charset="UTF-8">
+<script>
+  try {
+    var tema = localStorage.getItem(document.documentElement.getAttribute('data-tema-key') || 'tema');
+    if (tema === 'light' || tema === 'dark') document.documentElement.setAttribute('data-theme', tema);
+    var aba = localStorage.getItem('invocador-oficina');
+    if (aba === 'aba1' || aba === 'aba2' || aba === 'aba3') document.documentElement.setAttribute('data-oficina', aba);
+    var arq = localStorage.getItem('invocador-arquetipo');
+    if (/^(mortos|dragoes|aberracoes|limos)$/.test(arq)) document.documentElement.setAttribute('data-arquetipo', arq);
+  } catch (e) {}
+</script>
+<title>Ninho do Invocador · Segredos do Multiverso</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7d6514">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ninho do Invocador">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Work+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* {{STYLES}} */
+</style>
+</head>
+<body>
+<canvas id="embers" aria-hidden="true"></canvas>
+<div class="page">
+  <header class="hero">
+    <div class="hero-text">
+      <p class="hero-kicker">Segredos do Multiverso</p>
+      <div class="hero-title-row">
+        <span class="hero-mark" aria-hidden="true">
+          <svg class="mark-ico mark-aba1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c-3.6 0-6.2 5-6.2 9.4a6.2 6.2 0 0 0 12.4 0c0-4.4-2.6-9.4-6.2-9.4z"/><path d="M6.4 11.6l2.6 1.8 2-2.2 2 2.2 2.6-1.8"/></svg>
+          <svg class="mark-ico mark-aba2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18V6a2 2 0 0 1 2-2h12v12H7a2 2 0 0 0-2 2 2 2 0 0 0 2 2h12"/><path d="M12 6.8v5.4M9.3 9.5h5.4"/></svg>
+          <svg class="mark-ico mark-aba3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 6.4l1.5 4.1 4.1 1.5-4.1 1.5-1.5 4.1-1.5-4.1-4.1-1.5 4.1-1.5z"/></svg>
+        </span>
+        <h1 id="hero-title">Ninho do Invocador</h1>
+        <button type="button" class="nov-btn" id="novidades-btn" title="Ver o que mudou em cada versão">
+          <span class="nov-dot" aria-hidden="true"></span>
+          <span>Novidades</span>
+          <span class="nov-btn-ver" id="novidades-ver">v0.7</span>
+        </button>
+        <button type="button" class="nov-btn tut-btn" id="tutorial-btn" title="Guia com prints mostrando onde fica cada função">
+          <span>Guia</span>
+        </button>
+      </div>
+      <p class="sub" id="hero-sub">Ficha da Invocação Principal, espaços de magia, invocações secundárias e a especialidade do Invocador. Regras do Guia de Xyleff Sualky, págs. 99 a 111.</p>
+    </div>
+    <div class="view-bar" role="group" aria-label="Exibição">
+      <button type="button" class="theme-btn" id="theme-btn" aria-label="Mudar para tema noturno" title="Mudar para tema noturno">
+        <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg>
+      </button>
+      <label class="view-switch" title="Brilhos lentos no fundo, um tipo por aba e por arquétipo">
+        <span id="forja-label"><span class="vs-modo">Modo </span>invocação</span>
+        <button type="button" class="switch" id="forja-switch" role="switch" aria-checked="false" aria-labelledby="forja-label">
+          <span class="knob"></span>
+        </button>
+      </label>
+    </div>
+  </header>
+
+  <nav class="oficina-nav" aria-label="Abas da calculadora">
+    <div class="segmented seg-3 oficina-tabs" id="oficina-segmented" role="tablist" aria-label="Escolha a aba">
+      <button type="button" class="seg-btn active" id="tab-aba1" data-oficina="aba1" role="tab" aria-selected="true" aria-controls="panel-aba1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2c-3.6 0-6.2 5-6.2 9.4a6.2 6.2 0 0 0 12.4 0c0-4.4-2.6-9.4-6.2-9.4z"/><path d="M6.4 11.6l2.6 1.8 2-2.2 2 2.2 2.6-1.8"/></svg>
+        <span>Invocação</span>
+      </button>
+      <button type="button" class="seg-btn" id="tab-aba2" data-oficina="aba2" role="tab" aria-selected="false" aria-controls="panel-aba2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18V6a2 2 0 0 1 2-2h12v12H7a2 2 0 0 0-2 2 2 2 0 0 0 2 2h12"/><path d="M12 6.8v5.4M9.3 9.5h5.4"/></svg>
+        <span>Magias</span>
+      </button>
+      <button type="button" class="seg-btn" id="tab-aba3" data-oficina="aba3" role="tab" aria-selected="false" aria-controls="panel-aba3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 6.4l1.5 4.1 4.1 1.5-4.1 1.5-1.5 4.1-1.5-4.1-4.1-1.5 4.1-1.5z"/></svg>
+        <span>Especialidade</span>
+      </button>
+    </div>
+  </nav>
+
+  <p class="boas-vindas" id="boas-vindas" hidden>
+    <span>Primeira vez aqui? O Guia mostra em 6 prints onde fica cada coisa.</span>
+    <button type="button" class="btn-ghost btn-strong" id="bv-abrir">Abrir o Guia</button>
+    <button type="button" class="btn-ghost" id="bv-fechar">Agora não</button>
+  </p>
+  <section class="inv-barra" aria-label="Invocador ativo e Ficha">
+    <button type="button" class="pers-pill-btn" id="pers-btn" title="Trocar de Invocador (Alt+P)">
+      <span class="pers-dot" id="f-dot" aria-hidden="true">I</span>
+      <span class="pers-pill-txt">
+        <span class="pers-pill-nome" id="pers-btn-nome">Invocador 1</span>
+        <span class="pers-pill-meta" id="pers-btn-meta">Nv 1</span>
+      </span>
+      <svg class="pers-pill-seta" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button type="button" class="btn-ghost btn-strong" id="ficha-btn" title="Ficha (Alt+F): Invocadores, Carteira, backup e Ponte">Ficha <span class="ficha-btn-ouro" id="f-carteira">0 PO</span></button>
+  </section>
+
+  <main class="conteudo" id="conteudo">
+  <section class="panel" id="panel-aba1" data-oficina-panel="aba1" role="tabpanel" aria-labelledby="tab-aba1">
+    <section class="form-section" aria-labelledby="sec-invocador">
+      <header class="section-head">
+        <div>
+          <h2 id="sec-invocador">Invocador</h2>
+          <p>O nível sobe junto para a invocação</p>
+        </div>
+      </header>
+      <div class="inv-linha">
+        <div class="field-group">
+          <label for="f-nivel">Nível</label>
+          <input id="f-nivel" type="number" min="1" max="20" step="1" inputmode="numeric" />
+        </div>
+        <div class="field-group">
+          <span class="label" id="lbl-conj">Conjura com</span>
+          <div class="segmented" id="conj-seg" role="radiogroup" aria-labelledby="lbl-conj">
+            <button type="button" class="seg-btn" data-conj="int" role="radio">INT (Mago)</button>
+            <button type="button" class="seg-btn" data-conj="car" role="radio">CAR (Feiticeiro)</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="f-conj-valor">Valor do atributo</label>
+          <input id="f-conj-valor" type="number" min="1" max="30" step="1" inputmode="numeric" />
+        </div>
+      </div>
+    </section>
+
+    <section class="form-section" aria-labelledby="sec-invocacao">
+      <header class="section-head">
+        <div>
+          <h2 id="sec-invocacao">Invocação Principal</h2>
+          <p>Ficha própria, com atributos distribuídos como os de um jogador</p>
+        </div>
+      </header>
+      <div class="field-group">
+        <label for="f-inv-nome">Nome</label>
+        <input id="f-inv-nome" type="text" placeholder="Zephyr" autocomplete="off" />
+      </div>
+      <div class="attr-grid" id="attr-grid"></div>
+      <details class="explain">
+        <summary>Incrementos de atributo e talento</summary>
+        <p class="field-hint">Os atributos acima são a base (como na criação). No 4º, 8º, 12º, 16º e 19º nível a invocação ganha +2 num atributo ou +1 em dois, sem passar de 20. Cada caixa vale +1: o mesmo atributo nas duas dá +2. Deixe vazio se pegou um talento.</p>
+        <div class="pv-grid asi-grid" id="asi-grid"></div>
+        <div class="field-group">
+          <label for="f-talento">Talento</label>
+          <input id="f-talento" type="text" placeholder="Talento de origem (2024) ou à escolha (2014)" autocomplete="off" />
+        </div>
+      </details>
+      <div class="inv-linha">
+        <div class="field-group">
+          <label for="f-armadura">Armadura leve (CA base)</label>
+          <input id="f-armadura" type="number" min="0" max="20" step="1" inputmode="numeric" placeholder="sem" />
+          <p class="field-hint">Sob medida, custa o dobro. Vazio: 10 + DES</p>
+        </div>
+        <div class="field-group">
+          <label for="f-ataque">Ataque da invocação</label>
+          <select id="f-ataque">
+            <option value="natural">Ataque Natural</option>
+            <option value="arma">Ataque com Arma</option>
+            <option value="truque">Ataque de Truque</option>
+          </select>
+        </div>
+      </div>
+      <div class="inv-linha" id="ataque-opcoes"></div>
+    </section>
+
+    <section class="form-section" aria-labelledby="sec-pv">
+      <header class="section-head">
+        <div>
+          <h2 id="sec-pv">Vida e estado</h2>
+          <p>Caiu a 0: só volta depois de um descanso longo</p>
+        </div>
+      </header>
+      <div class="segmented seg-3" id="estado-seg" role="radiogroup" aria-label="Estado da invocação">
+        <button type="button" class="seg-btn" data-estado="ativa" role="radio">Ao seu lado</button>
+        <button type="button" class="seg-btn" data-estado="dispensada" role="radio">Mandada de volta</button>
+        <button type="button" class="seg-btn" data-estado="caida" role="radio">Caiu a 0 PV</button>
+      </div>
+      <div class="inv-linha">
+        <div class="field-group">
+          <label for="f-pv">PV atuais</label>
+          <div class="ramos-mesa-linha">
+            <input id="f-pv" type="number" min="0" step="1" inputmode="numeric" />
+            <button type="button" class="btn-ghost" id="pv-cheio">Encher</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="f-dano">Dano ou cura</label>
+          <div class="ramos-mesa-linha">
+            <input id="f-dano" type="number" min="0" step="1" inputmode="numeric" placeholder="0" />
+            <button type="button" class="btn-ghost" id="pv-dano">Dano</button>
+            <button type="button" class="btn-ghost" id="pv-cura">Cura</button>
+          </div>
+        </div>
+      </div>
+      <div class="field-group" id="bloco-descanso" hidden>
+        <label for="f-cura-min">Minutos longe (cura 1d10 por minuto)</label>
+        <div class="ramos-mesa-linha">
+          <input id="f-cura-min" type="number" min="1" max="60" step="1" inputmode="numeric" value="1" />
+          <input id="f-cura-rol" type="number" min="1" step="1" inputmode="numeric" placeholder="cura" aria-label="Cura que saiu" data-dados="1d10" />
+          <button type="button" class="btn-ghost btn-dado" data-rolar="f-cura-rol" data-rotulo="Cura da invocação">Rolar</button>
+          <button type="button" class="btn-ghost" id="cura-aplicar">Somar cura</button>
+        </div>
+      </div>
+      <p class="field-hint" id="aviso-caida" hidden>A invocação caiu. Ela só pode ser chamada de novo depois de um descanso longo (Mais › Descanso longo).</p>
+      <details class="explain">
+        <summary>PV por nível (1d8 ou 5 + CON)</summary>
+        <p class="field-hint">Vazio conta a média, 5. Role no app ou digite o que saiu na mesa.</p>
+        <div class="pv-grid" id="pv-grid"></div>
+      </details>
+    </section>
+
+    <section class="form-section" aria-labelledby="sec-mesa">
+      <header class="section-head">
+        <div>
+          <h2 id="sec-mesa">Na mesa</h2>
+          <p>Iniciativa, testes e reações da invocação</p>
+        </div>
+      </header>
+      <div class="field-group">
+        <label for="f-ini">Iniciativa (d20 que saiu)</label>
+        <div class="ramos-mesa-linha">
+          <input id="f-ini" type="number" min="1" max="20" step="1" inputmode="numeric" data-dados="1d20" />
+          <button type="button" class="btn-ghost btn-dado" data-rolar="f-ini" data-rotulo="Iniciativa da invocação">Rolar</button>
+        </div>
+        <p class="field-hint" id="ini-total"></p>
+      </div>
+      <h3 class="sub-titulo">Testes de resistência</h3>
+      <p class="field-hint">Marque os dois em que ela é proficiente.</p>
+      <div class="breakdown" id="lista-salvas"></div>
+      <h3 class="sub-titulo">Perícias</h3>
+      <div class="inv-linha">
+        <div class="field-group"><label for="f-per-0">Perícia 1</label><select id="f-per-0" data-per="0"></select></div>
+        <div class="field-group"><label for="f-per-1">Perícia 2</label><select id="f-per-1" data-per="1"></select></div>
+      </div>
+      <div class="breakdown" id="lista-pericias"></div>
+      <div id="bloco-reacoes"></div>
+    </section>
+
+    <section class="form-section" aria-labelledby="sec-carac">
+      <header class="section-head">
+        <div>
+          <h2 id="sec-carac">Características até este nível</h2>
+          <p>Do Invocador e da Invocação Principal</p>
+        </div>
+      </header>
+      <div class="breakdown" id="lista-carac"></div>
+    </section>
+  </section>
+
+  <section class="panel" id="panel-aba2" data-oficina-panel="aba2" role="tabpanel" aria-labelledby="tab-aba2" hidden>
+    <section class="form-section" aria-labelledby="sec-conj">
+      <header class="section-head">
+        <div>
+          <h2 id="sec-conj">Conjuração</h2>
+          <p id="conj-sub">Lista do Mago, até o 5º círculo</p>
+        </div>
+      </header>
+      <div class="cm-grid" id="conj-numeros"></div>
+    </section>
+
+    <section class="form-section" aria-labelledby="sec-espacos">
+      <header class="section-head">
+        <div>
+          <h2 id="sec-espacos">Espaços de magia</h2>
+          <p>Toque num espaço para marcar como gasto</p>
+        </div>
+      </header>
+      <div class="breakdown" id="espacos"></div>
+    </section>
+
+    <section class="form-section" aria-labelledby="sec-sec">
+      <header class="section-head">
+        <div>
+          <h2 id="sec-sec">Invocações Secundárias</h2>
+          <p id="sec-sub">Ação + espaço de magia: ND menor que o círculo, por 1 minuto</p>
+        </div>
+      </header>
+      <div id="sec-form">
+        <div class="inv-linha">
+          <div class="field-group">
+            <label for="f-sec-circulo">Espaço gasto</label>
+            <select id="f-sec-circulo"></select>
+            <p class="field-hint" id="sec-nd"></p>
+          </div>
+          <div class="field-group">
+            <label for="f-sec-nome">Criatura</label>
+            <input id="f-sec-nome" type="text" placeholder="Lobo atroz" autocomplete="off" />
+          </div>
+          <div class="field-group">
+            <label for="f-sec-pv">PV</label>
+            <input id="f-sec-pv" type="number" min="1" step="1" inputmode="numeric" />
+          </div>
+        </div>
+        <div class="inv-linha">
+          <div class="field-group">
+            <label for="f-sec-atq">Ataque</label>
+            <input id="f-sec-atq" type="number" min="-5" max="20" step="1" inputmode="numeric" placeholder="+4" />
+          </div>
+          <div class="field-group">
+            <label for="f-sec-dano">Dano</label>
+            <input id="f-sec-dano" type="text" placeholder="1d6+2" autocomplete="off" />
+          </div>
+          <div class="field-group">
+            <label for="f-sec-des">Bônus de iniciativa</label>
+            <input id="f-sec-des" type="number" min="-5" max="10" step="1" inputmode="numeric" placeholder="+2" />
+          </div>
+        </div>
+        <p class="field-hint">Não vale criatura que invoca outras ou conjura magias. Ao invocar, a iniciativa é rolada (d20 + bônus); dá para trocar pelo que saiu na mesa.</p>
+        <div class="ramos-mesa-linha">
+          <button type="button" class="btn-ghost btn-strong" id="sec-invocar">Invocar (gasta o espaço)</button>
+          <button type="button" class="btn-ghost" id="sec-rodada">Passar uma rodada</button>
+        </div>
+      </div>
+      <div class="breakdown" id="sec-lista"></div>
+    </section>
+  </section>
+
+  <section class="panel" id="panel-aba3" data-oficina-panel="aba3" role="tabpanel" aria-labelledby="tab-aba3" hidden>
+    <section class="form-section" aria-labelledby="sec-especialidade">
+      <header class="section-head">
+        <div>
+          <h2 id="sec-especialidade">Especialidade de Invocação</h2>
+          <p>A aba muda de cor com o arquétipo escolhido</p>
+        </div>
+      </header>
+      <div class="segmented seg-4" id="arquetipo-seg" role="radiogroup" aria-label="Arquétipo">
+        <button type="button" class="seg-btn active" data-arquetipo="mortos" role="radio" aria-checked="true">Mortos-vivos</button>
+        <button type="button" class="seg-btn" data-arquetipo="dragoes" role="radio" aria-checked="false">Dragões</button>
+        <button type="button" class="seg-btn" data-arquetipo="aberracoes" role="radio" aria-checked="false">Aberrações</button>
+        <button type="button" class="seg-btn" data-arquetipo="limos" role="radio" aria-checked="false">Limos</button>
+      </div>
+      <div class="breakdown" id="arq-carac"></div>
+    </section>
+
+    <section class="form-section" aria-labelledby="sec-arq-painel">
+      <header class="section-head">
+        <div>
+          <h2 id="sec-arq-painel">Na mesa</h2>
+          <p id="arq-painel-sub"></p>
+        </div>
+      </header>
+      <div id="arq-painel"></div>
+    </section>
+
+    <section class="form-section" aria-labelledby="sec-arq-magias">
+      <header class="section-head">
+        <div>
+          <h2 id="sec-arq-magias">Magias de especialidade</h2>
+          <p>Sempre preparadas e não contam no limite</p>
+        </div>
+      </header>
+      <div class="result-props" id="arq-magias"></div>
+    </section>
+  </section>
+  </main>
+
+  <aside class="side" id="side">
+  <section class="result" id="result-card">
+    <div class="kpi-main">
+      <h2 class="result-label" id="result-label">Invocação</h2>
+      <p class="result-value" id="result">—</p>
+    </div>
+    <div class="breakdown" id="resumo"></div>
+    <div class="result-actions">
+      <button type="button" class="btn-ghost btn-strong" id="principal-btn">Rolar ataque</button>
+      <details class="mais-acoes">
+        <summary class="btn-ghost">Mais <svg class="ico mais-seta" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="mais-menu" role="group" aria-label="Mais ações">
+          <button type="button" class="btn-ghost" id="copiar-btn">Copiar resumo</button>
+          <button type="button" class="btn-ghost" id="descanso-btn">Descanso longo</button>
+          <button type="button" class="btn-ghost" id="limpar-btn">Começar do zero</button>
+        </div>
+      </details>
+    </div>
+  </section>
+  </aside>
+
+  <footer class="foot">
+    <div>
+      <p class="foot-credit">Criado por <a href="https://github.com/Gabriel-SBS" target="_blank" rel="noopener">Gabriel Sena</a> · Segredos do Multiverso</p>
+    </div>
+    <div class="foot-actions">
+      <button type="button" class="btn-reset" id="novidades-foot-btn">o que tem de novo</button>
+      <button type="button" class="btn-reset" id="atalhos-foot-btn">atalhos (?)</button>
+    </div>
+  </footer>
+</div>
+
+<dialog class="nov-dialog tutorial-dialog" id="tutorial-dialog" aria-labelledby="tutorial-title">
+  <div class="nov-card">
+    <header class="nov-head">
+      <div>
+        <h2 id="tutorial-title">Guia do Ninho do Invocador</h2>
+        <p class="nov-sub">Onde fica cada ferramenta e como usar na mesa</p>
+      </div>
+      <button type="button" class="nov-close" id="tutorial-close" aria-label="Fechar guia" title="Fechar guia">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="nov-body">
+      <div class="tut-nav" id="tut-nav" role="navigation" aria-label="Capítulos do guia"></div>
+      <div class="tut-head-row">
+        <h3 id="tut-step-title" class="tut-step-title"></h3>
+        <span class="mao-obra-note" id="tut-step-lbl" style="margin:0"></span>
+      </div>
+      <p class="tut-onde" id="tut-onde"></p>
+      <div class="tut-img-wrap">
+        <img id="tut-img" class="tut-img" alt="" loading="lazy">
+        <p id="tut-img-fallback" class="mao-obra-note tut-img-fallback" hidden>O print aparece na versão online (GitHub Pages) ou com a pasta <code>assets/tutorial/</code> junto do arquivo.</p>
+      </div>
+      <p class="tut-texto" id="tut-texto"></p>
+      <div class="tut-foot">
+        <button type="button" class="btn-ghost" id="tut-prev">← Anterior</button>
+        <button type="button" class="btn-ghost btn-strong" id="tut-go">Abrir agora</button>
+        <button type="button" class="btn-ghost" id="tut-next">Próximo →</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+<dialog class="nov-dialog ficha-dialog" id="ficha-dialog" aria-labelledby="ficha-title">
+  <div class="nov-card">
+    <header class="nov-head">
+      <div>
+        <h2 id="ficha-title">Ficha do Invocador</h2>
+        <p class="nov-sub">Invocadores, Carteira, backup e Ponte (Alt+F)</p>
+      </div>
+      <button type="button" class="nov-close" id="ficha-close" aria-label="Fechar ficha" title="Fechar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </header>
+    <div class="nov-body ficha-corpo">
+      <section class="ficha-bloco" id="ficha-perfis" aria-labelledby="fp-t">
+        <h3 id="fp-t">Invocadores deste navegador</h3>
+        <div class="inv-linha">
+          <div class="field-group"><label for="f-perfil">Invocador</label><select id="f-perfil"></select></div>
+          <div class="field-group"><label for="f-nome-pers">Nome do personagem</label><input id="f-nome-pers" type="text" maxlength="40" autocomplete="off" placeholder="Elian" /></div>
+        </div>
+        <div class="ramos-mesa-linha">
+          <button type="button" class="btn-ghost" id="f-novo">Novo Invocador</button>
+          <button type="button" class="btn-ghost" id="f-excluir">Excluir este</button>
+        </div>
+      </section>
+      <section class="ficha-bloco" id="ficha-carteira" aria-labelledby="fc-t">
+        <h3 id="fc-t">Carteira</h3>
+        <div class="inv-linha carteira-linha">
+          <div class="field-group"><label for="c-po">PO</label><input id="c-po" type="number" min="0" step="1" inputmode="numeric" /></div>
+          <div class="field-group"><label for="c-pp">PP</label><input id="c-pp" type="number" min="0" step="1" inputmode="numeric" /></div>
+          <div class="field-group"><label for="c-pc">PC</label><input id="c-pc" type="number" min="0" step="1" inputmode="numeric" /></div>
+        </div>
+        <div class="field-group">
+          <label for="c-pagar">Pagar (em PO)</label>
+          <div class="ramos-mesa-linha">
+            <input id="c-pagar" type="number" min="0" step="0.01" inputmode="decimal" />
+            <button type="button" class="btn-ghost" id="c-pagar-btn">Pagar</button>
+            <button type="button" class="btn-ghost" id="c-armadura-btn" title="A armadura sob medida da invocação custa o dobro">Armadura sob medida (×2)</button>
+          </div>
+          <p class="field-hint" id="c-msg">Para a armadura, digite o preço normal da armadura: o app cobra o dobro.</p>
+        </div>
+      </section>
+      <section class="ficha-bloco" aria-labelledby="fb-t">
+        <h3 id="fb-t">Guardar e levar</h3>
+        <div class="ramos-mesa-linha">
+          <button type="button" class="btn-ghost" id="link-btn">Copiar link deste Invocador</button>
+          <button type="button" class="btn-ghost" id="backup-export-btn">Exportar backup (.json)</button>
+          <button type="button" class="btn-ghost" id="backup-import-btn">Importar backup</button>
+        </div>
+        <label class="check-linha"><input type="checkbox" id="backup-substituir" /> Ao importar, substituir os Invocadores daqui (sem marcar, entram junto)</label>
+        <input type="file" id="backup-file" accept=".json,application/json" hidden>
+        <h3>Ponte com as outras calculadoras</h3>
+        <p class="field-hint">A Ponte troca a Carteira com a Oficina do Forjador, a Cozinha do Cozinheiro e a Enfermaria do Curandeiro, por um arquivo .json.</p>
+        <div class="ramos-mesa-linha">
+          <button type="button" class="btn-ghost" id="ponte-export-btn">Exportar Carteira (Ponte)</button>
+          <button type="button" class="btn-ghost" id="ponte-import-btn">Importar Carteira (Ponte)</button>
+        </div>
+        <label class="check-linha"><input type="checkbox" id="ponte-somar" checked /> Somar à Carteira daqui (sem marcar, substitui)</label>
+        <input type="file" id="ponte-file" accept=".json,application/json" hidden>
+        <p class="field-hint" id="ficha-msg" role="status"></p>
+      </section>
+      <section class="ficha-bloco" aria-labelledby="fd-t">
+        <h3 id="fd-t">Diagnóstico</h3>
+        <div class="diag-box" id="diag-box"></div>
+        <button type="button" class="btn-ghost" id="diag-copiar">Copiar diagnóstico</button>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="nov-dialog" id="atalhos-dialog" aria-labelledby="atalhos-title">
+  <div class="nov-card">
+    <header class="nov-head">
+      <div>
+        <h2 id="atalhos-title">Atalhos de teclado</h2>
+        <p class="nov-sub">Navegação rápida durante a sessão</p>
+      </div>
+      <button type="button" class="nov-close" id="atalhos-close" aria-label="Fechar atalhos" title="Fechar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </header>
+    <div class="nov-body">
+      <div class="diag-box">
+        <div class="diag-row"><span>Alternar abas (Invocação / Magias / Especialidade)</span><strong>1 · 2 · 3</strong></div>
+        <div class="diag-row"><span>Abrir a Ficha do Invocador</span><strong>Alt + F</strong></div>
+        <div class="diag-row"><span>Trocar de Invocador</span><strong>Alt + P</strong></div>
+        <div class="diag-row"><span>Carteira</span><strong>Alt + C</strong></div>
+        <div class="diag-row"><span>Copiar o resumo</span><strong>Alt + R</strong></div>
+        <div class="diag-row"><span>Buscar ação</span><strong>Ctrl + K</strong></div>
+        <div class="diag-row"><span>Abrir esta janela de atalhos</span><strong>?</strong></div>
+        <div class="diag-row"><span>Fechar janela ou menu aberto</span><strong>Esc</strong></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="nov-dialog" id="paleta-dialog" aria-labelledby="paleta-title">
+  <div class="nov-card">
+    <header class="nov-head">
+      <div>
+        <h2 id="paleta-title">Buscar</h2>
+        <p class="nov-sub">Ações do Ninho. Use ↑ ↓ e Enter (Ctrl+K)</p>
+      </div>
+      <button type="button" class="nov-close" id="paleta-close" aria-label="Fechar paleta" title="Fechar paleta"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </header>
+    <div class="nov-body">
+      <input id="paleta-input" type="search" placeholder="Ex.: descanso, backup, carteira" autocomplete="off" aria-label="O que procurar" aria-controls="paleta-list">
+      <div class="paleta-list" id="paleta-list" role="listbox" aria-label="Resultados"></div>
+    </div>
+  </div>
+</dialog>
+
+<p class="sr-only" id="live-result" aria-live="polite"></p>
+<div class="toast" id="toast" role="status" popover="manual" hidden>
+  <span id="toast-msg"></span>
+  <button type="button" class="toast-btn" id="toast-undo" hidden></button>
+</div>
+
+<dialog class="nov-dialog" id="novidades-dialog" aria-labelledby="novidades-title">
+  <div class="nov-card">
+    <header class="nov-head">
+      <div>
+        <h2 id="novidades-title">O que tem de novo</h2>
+        <p class="nov-sub">Histórico de atualizações da calculadora</p>
+      </div>
+      <button type="button" class="nov-close" id="novidades-close" aria-label="Fechar novidades" title="Fechar">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="nov-body" id="novidades-body"></div>
+  </div>
+</dialog>
+
+<div class="pwa-update-bar" id="pwa-update-bar" role="status" hidden>
+  <span>Saiu atualização nova da calculadora.</span>
+  <button type="button" class="btn-ghost btn-strong" id="pwa-update-btn">Atualizar</button>
+  <button type="button" class="btn-reset" id="pwa-update-close">Depois</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+/* {{APP_JS}} */
+})();
+/* {{CONTROLES_JS}} */
+</script>
+<script>
+/* {{TEMA_JS}} */
+</script>
+<script>
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', function () {
+    var bar = document.getElementById('pwa-update-bar');
+    var btn = document.getElementById('pwa-update-btn');
+    var closeBtn = document.getElementById('pwa-update-close');
+    var reloading = false;
+    function avisarAtualizacao(worker) {
+      if (!bar || !btn || !worker) return;
+      bar.hidden = false;
+      btn.onclick = function () {
+        btn.disabled = true;
+        btn.textContent = 'Carregando...';
+        worker.postMessage({ type: 'SKIP_WAITING' });
+      };
+      if (closeBtn) {
+        closeBtn.onclick = function () { bar.hidden = true; };
+      }
+    }
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (reloading) return;
+      reloading = true;
+      window.location.reload();
+    });
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      if (reg.waiting) avisarAtualizacao(reg.waiting);
+      reg.addEventListener('updatefound', function () {
+        var sw = reg.installing;
+        if (!sw) return;
+        sw.addEventListener('statechange', function () {
+          if (sw.state === 'installed' && navigator.serviceWorker.controller) {
+            avisarAtualizacao(sw);
+          }
+        });
+      });
+      var ultimoCheck = Date.now();
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState !== 'visible') return;
+        if (Date.now() - ultimoCheck < 5 * 60 * 1000) return;
+        ultimoCheck = Date.now();
+        reg.update().catch(function () {});
+      });
+    }).catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+  /* Ramos: Forragear e Herbolário do dia (igual nas três calculadoras) */
+  .ramos-mesa { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); }
+  .ramos-mesa-bloco { border-top: 1px solid var(--border); padding-top: var(--sp-3); display: grid; gap: var(--sp-2); }
+  .ramos-mesa-tit { margin: 0; font-weight: 700; }
+  .ramos-mesa-linha { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+  .ramos-mesa-linha input[type="number"] { width: 5.5em; }
+  .ramos-mesa-res { margin: 0; color: var(--text-dim); font-size: var(--fs-sm); }
+  .btn-dado { display: inline-flex; align-items: center; gap: 6px; }
+  .btn-dado .ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+  .ramos-loja { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .ramos-loja li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+  .ramos-loja .ramo-dot { margin-right: 6px; }
+  .ramos-tabela-gaveta { margin-top: var(--sp-3); }
+  .ramos-mesa .ramo-dot { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+
+  /* ===== Movimento (igual nas três calculadoras) =====
+     O que se usa toda hora é imediato; só anima o que é de vez em quando. */
+  :root { --salvo: #2e7d4f; --salvo-ink: #ffffff; }
+
+  /* Salvou: pulsa e fica verde por um instante, depois volta à cor dele */
+  .mov-salvo { animation: mov-pulso 700ms var(--ease-out); }
+  @keyframes mov-pulso {
+    30% { transform: scale(1.05); background-color: var(--salvo); border-color: var(--salvo); color: var(--salvo-ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--salvo) 30%, transparent); }
+    70% { transform: scale(1); background-color: var(--salvo); border-color: var(--salvo); color: var(--salvo-ink); box-shadow: 0 0 0 8px transparent; }
+  }
+
+  /* Janela por cima: fundo escuro e borrado, para o foco ficar nela */
+  .nov-dialog::backdrop {
+    background: rgba(15, 12, 10, 0.6);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    animation: mov-fundo 220ms ease-out;
+  }
+  @keyframes mov-fundo { from { opacity: 0; } }
+  /* aberta por um botão: quem anima é o JS, que faz a janela crescer a partir dele */
+  .nov-dialog.mov-expande .nov-card { animation: none; }
+  /* aberta pelo teclado (atalho): aparece na hora */
+  .nov-dialog.mov-teclado .nov-card, .nov-dialog.mov-teclado::backdrop { animation: none; }
+
+  /* Ícone que vira outro: desfoque curto em vez de pulo */
+  .mov-icone > .ico { animation: mov-icone 220ms var(--ease-out); }
+  @keyframes mov-icone { from { filter: blur(4px); opacity: 0; transform: scale(0.85); } }
+  .theme-btn svg { transition: transform 250ms var(--ease-out), opacity 200ms var(--ease-out), filter 200ms var(--ease-out); }
+  .theme-btn .i-sun, .theme-btn[data-current="dark"] .i-moon { filter: blur(4px); }
+  .theme-btn[data-current="dark"] .i-sun { filter: none; }
+
+  /* Uso frequente fica imediato: trocar de aba e redesenhar a lista não animam mais */
+  [data-oficina-panel]:not([hidden]) { animation: none; }
+  .hero-mark > * { animation: none !important; }
+  .lista-item { animation: none; }
+
+  /* Lei de Fitts: no toque, −/+ e o círculo de marcar ganham área invisível até ~44 px */
+  @media (pointer: coarse) {
+    .li-qty-btn, .li-check { position: relative; }
+    .li-qty-btn::after { content: ""; position: absolute; inset: -6px; }
+    .li-check::after { content: ""; position: absolute; inset: -10px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mov-salvo { animation-name: mov-cor; }
+    @keyframes mov-cor { 30%, 70% { background-color: var(--salvo); border-color: var(--salvo); color: var(--salvo-ink); } }
+    .nov-dialog::backdrop, .mov-icone > .ico { animation: none; }
+    .theme-btn svg { filter: none !important; }
+  }
+
+  /* Menu "Mais" no cartão de resultado (lei de Hick): abre na própria linha, sem flutuar */
+  .mais-acoes { display: contents; }
+  .mais-acoes > summary { list-style: none; cursor: pointer; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .mais-acoes > summary::-webkit-details-marker { display: none; }
+  .mais-seta { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform 160ms var(--ease-out); }
+  .mais-acoes[open] .mais-seta { transform: rotate(180deg); }
+  .mais-menu { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+  .mais-acoes:not([open]) > .mais-menu { display: none; }
+  .mais-menu .btn-ghost { flex: 1 1 auto; }
+  @media (prefers-reduced-motion: reduce) { .mais-seta { transition: none; } }

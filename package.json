@@ -1,0 +1,14 @@
+{
+  "name": "calculadora-invocador",
+  "private": true,
+  "description": "Ninho do Invocador (Guia de Xyleff Sualky, D&D 5e)",
+  "scripts": {
+    "build": "python build.py",
+    "test": "python build.py && node --test tests/*.test.js && node tests/e2e.js",
+    "test:regras": "node --test tests/*.test.js",
+    "test:e2e": "node tests/e2e.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

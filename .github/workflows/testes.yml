@@ -1,0 +1,23 @@
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  regras:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: index.html está em dia com src/
+        run: |
+          python build.py
+          git diff --exit-code index.html || { echo "::error::Rode python build.py e commite o index.html"; exit 1; }
+      - name: Testes de regras
+        run: node --test tests/*.test.js
